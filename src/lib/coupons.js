@@ -36,6 +36,17 @@ export function bestWithCoupons(counts, menu, opts, coupons, ctx) {
   return tries.map(([c, x]) => solve(c, menu, opts, list, x)).reduce((a, b) => (b.saved > a.saved ? b : a), { sweet: [], combos: [], coupons: [], saved: 0 })
 }
 
+/** 1+1 折太多會低於滿額門檻時，只留總折扣不超過 room 的幾組，折越多越好；連不折都不到門檻回 null */
+function capSaved(d, room) {
+  if (room < 0) return null
+  if (d.saved <= room) return d
+  const sums = new Map([[0, []]])
+  for (const p of d.combos)
+    for (const [s, list] of [...sums]) if (s + p.saved <= room && !sums.has(s + p.saved)) sums.set(s + p.saved, [...list, p])
+  const saved = Math.max(...sums.keys())
+  return { ...d, combos: sums.get(saved), saved }
+}
+
 function solve(counts, menu, opts, coupons, ctx) {
   const base = (c, sweetCard) => {
     if (opts.split || !sweetCard) return bestDiscounts(c, menu, { sweetCard, onePlusOne: opts.onePlusOne })
@@ -65,8 +76,8 @@ function solve(counts, menu, opts, coupons, ctx) {
   for (const c of coupons.filter((x) => x.type === 'spend'))
     for (const y of c.get) {
       if (!counts[y]) continue
-      const d = base(take({ [y]: 1 }, counts), false)
-      if (ctx.subtotal - menu[y].price - d.saved >= c.min) keep(wrap(d, [{ coupon: c, need: { [y]: 1 }, saved: menu[y].price }]))
+      const d = capSaved(base(take({ [y]: 1 }, counts), false), ctx.subtotal - menu[y].price - c.min)
+      if (d) keep(wrap(d, [{ coupon: c, need: { [y]: 1 }, saved: menu[y].price }]))
     }
   return best
 }

@@ -11,7 +11,7 @@ import SplitOffer from './SplitOffer.vue'
 
 defineProps({ lines: Array, menu: Object, result: Object, suggestion: Object, notices: Array, hints: Array, coupons: Array, split: Boolean, offer: Object })
 const opts = defineModel('opts', { type: Object })
-const emit = defineEmits(['qty', 'clear', 'apply', 'add', 'edit', 'guide'])
+const emit = defineEmits(['qty', 'clear', 'apply', 'add', 'edit'])
 
 // 套餐或組合裡的東西
 function parts(l) {
@@ -71,7 +71,6 @@ function detail(l, menu) {
       <div class="total"><dt>應付</dt><dd>${{ result.total }}</dd></div>
     </dl>
     <SplitOffer :offer="offer" :applied="split" @change="opts.split = $event" />
-    <button v-if="lines.length" type="button" class="primary block" @click="emit('guide')">照著點餐</button>
     </div>
   </section>
 </template>

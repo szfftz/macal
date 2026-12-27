@@ -79,6 +79,15 @@ test('滿額券要達標', () => {
   assert.equal(find({ 'dbl-qp': 2, 'fries-m': 1 }, {}, [C.spend]).cost, 264)
   assert.equal(find({ bigmac: 1, 'fries-m': 1 }, {}, [C.spend]).cost, 128)
 })
+test('滿額券：折太多會不到門檻時，少折一點換贈品', () => {
+  const cs = [{ id: 's', type: 'spend', min: 150, get: ['fries-m'] }]
+  const one = (itemId) => ({ key: itemId, itemId, qty: 1, tier: null })
+  // 不湊 1+1（原本會省 32），付 167 拿到中薯
+  assert.equal(quote(['fries-m', 'fries-l', 'fried1', 'cola-s'].map(one), menu, base, cs).total, 167)
+  // 不配套餐，大麥克＋可樂＋中薯單點 166，再送一份中薯
+  assert.equal(find({ bigmac: 1, 'fries-m': 2, 'cola-m': 1 }, {}, cs).cost, 166)
+  assert.equal(quote(['fries-m', 'bigmac'].map(one), menu, base, cs).total, 128)
+})
 test('VIP 卡要有其他消費', () => {
   assert.equal(find({ cone: 1 }, { vip: true }).cost, 18)
   assert.equal(find({ bigmac: 1, 'fries-s': 1 }, { vip: true }).cost, 88)

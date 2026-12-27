@@ -83,7 +83,7 @@ export function findBest(wants, menu, opts, coupons, { period, isOpen = () => tr
       setCache.set(st.key, cached = { all, useful: all.filter(useful) })
     }
     const allSets = cached.all
-    yield* cached.useful
+    if (st.setOn) yield* cached.useful
     if (st.comboOn && period === 'day')
       for (const t of ONE_PLUS_ONE.tiers)
         for (const a of slot(t.reds, needs, 'max')) for (const b of slot(ONE_PLUS_ONE.whites, needs, 'max')) yield { kind: 'combo', gives: [a, b], cost: t.price }
@@ -112,7 +112,7 @@ export function findBest(wants, menu, opts, coupons, { period, isOpen = () => tr
   const isPlain = (b) => ['single', 'set', 'set-ball'].includes(b.kind)
   let approx = false
   let runs = 1
-  function run(start, { sweetOn = false, comboOn = opts.onePlusOne, couponOn = true, needPlain = false } = {}) {
+  function run(start, { sweetOn = false, comboOn = opts.onePlusOne, couponOn = true, setOn = true, needPlain = false } = {}) {
     const memo = new Map()
     // owe：還欠一樣不套優惠的餐點，給 VIP 卡那筆用
     const go = (needs, used, owe) => {
@@ -122,7 +122,7 @@ export function findBest(wants, menu, opts, coupons, { period, isOpen = () => tr
       const id = key + '|' + used + (owe ? '|vip' : '')
       if (memo.has(id)) return memo.get(id)
       let best = null
-      for (const b of bundles(needs, { sweetOn, comboOn, couponOn, used, key })) {
+      for (const b of bundles(needs, { sweetOn, comboOn, couponOn, setOn, used, key })) {
         const next = { ...needs }
         const took = []
         for (const x of b.gives) { const n = hit(x, next); if (n) { next[n]--; took.push(n) } }
@@ -191,7 +191,7 @@ export function findBest(wants, menu, opts, coupons, { period, isOpen = () => tr
   // VIP 卡 +10 元需要另有消費
   if (opts.vip && total > 1)
     for (const y of ['cone', 'hash', 'fries-s'].filter(ok)) { const w = minus(y); if (w) starts.push([w, [{ kind: 'vip', gives: [y], cost: price('add-vip') }]]) }
-  runs = starts.length * (opts.sweetCard ? 2 : 1)
+  runs = starts.length * (opts.sweetCard ? 2 : 1) + 4 * coupons.filter((c) => c.type === 'spend').length
   for (const [w, extra] of starts) {
     // 同一筆結帳時，甜心卡、1+1、APP 券、VIP 卡不能全部疊用，分情境各算一次
     const alone = !opts.split && extra.length
@@ -200,12 +200,16 @@ export function findBest(wants, menu, opts, coupons, { period, isOpen = () => tr
     if (opts.sweetCard && !alone)
       consider(run(w, opts.split ? { sweetOn: true, needPlain } : { sweetOn: true, comboOn: false, couponOn: false }), extra)
   }
-  // 滿額券：扣掉贈品後本來就會達標才算
+  // 滿額券：扣掉贈品後要達標。最省的買法不到門檻時，改試不湊 1+1、不配套餐
   for (const c of coupons.filter((x) => x.type === 'spend'))
     for (const y of c.get.filter(ok)) {
       const w = minus(y)
-      const r = w && total > 1 ? run(w, { couponOn: false }) : null
-      if (r && r.cost >= c.min) consider(r, [{ kind: 'coupon', coupon: c, gives: [y], cost: 0, free: y }])
+      if (!w || total < 2) continue
+      for (const x of [{}, { comboOn: false }, { setOn: false }, { comboOn: false, setOn: false }]) {
+        const r = run(w, { couponOn: false, ...x })
+        if (r && r.cost >= c.min) consider(r, [{ kind: 'coupon', coupon: c, gives: [y], cost: 0, free: y }])
+        if (r && r.cost >= c.min && x.comboOn === undefined && x.setOn === undefined) break
+      }
     }
   if (!best) return null
 

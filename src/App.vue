@@ -3,13 +3,12 @@ import { computed, nextTick, onBeforeUnmount, ref, watch, watchEffect } from 'vu
 import { CATEGORIES, DATA_DATE, ITEMS, SET_DRINKS, SWEET_CARD, hasOptions } from './data/menu.js'
 import { PRESETS, couponActive, couponExpired } from './data/coupons.js'
 import { planToLines } from './lib/finder.js'
-import { comparePay } from './lib/guide.js'
+import { comparePay } from './lib/bills.js'
 import { couponHints, couponUsable, usableOpts, isAvailable, isListed, suggestSet, sweetCardValid, tiersFor, warnings } from './lib/pricing.js'
 import ItemDialog from './components/ItemDialog.vue'
 import FinderView from './components/FinderView.vue'
 import FoodArt from './components/FoodArt.vue'
 import MyDeals from './components/MyDeals.vue'
-import OrderGuide from './components/OrderGuide.vue'
 import QtyButtons from './components/QtyButtons.vue'
 import Receipt from './components/Receipt.vue'
 import SiteCredit from './components/SiteCredit.vue'
@@ -98,7 +97,6 @@ function changeQty(line, d) {
   line.qty += d
   if (line.qty <= 0) lines.value = lines.value.filter((l) => l !== line)
 }
-const guide = ref(false)
 const editing = ref(null)
 function edit(line) { editing.value = line; active.value = menu[line.itemId] }
 function save(line) {
@@ -259,7 +257,7 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
     </main>
     <aside id="receipt" :class="{ open: sheet }">
       <button type="button" class="sheet-close" @click="sheet = false">收起明細</button>
-      <Receipt v-model:opts="opts" :lines="lines" :menu="menu" :result="result" :split="split" :offer="pay.offer" :suggestion="suggestion" :notices="notices" :hints="hints" :coupons="activeCoupons" @add="(id) => addOne(menu[id])" @qty="changeQty" @guide="guide = true" @edit="edit" @clear="clearLines" @apply="applySuggestion" />
+      <Receipt v-model:opts="opts" :lines="lines" :menu="menu" :result="result" :split="split" :offer="pay.offer" :suggestion="suggestion" :notices="notices" :hints="hints" :coupons="activeCoupons" @add="(id) => addOne(menu[id])" @qty="changeQty" @edit="edit" @clear="clearLines" @apply="applySuggestion" />
     </aside>
   </div>
 
@@ -267,7 +265,6 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
 
   <div v-if="sheet" class="scrim" @click="sheet = false" />
   <button v-if="count && view === 'menu' && !sheet" type="button" class="mobile-bar" @click="sheet = true"><span>{{ count }} 份</span><b>應付 ${{ result.total }}</b><span>{{ hints.some((h) => h.state === 'add') ? '可加免費餐點' : '看明細' }}</span></button>
-  <OrderGuide v-if="guide" :lines="lines" :menu="menu" :result="result" :split="split" :app="opts.app" @close="guide = false" />
   <ItemDialog v-if="active" :key="active.id" :item="active" :line="editing" :menu="menu" @add="save" @close="active = editing = null" />
   <p v-if="undo" class="toast" role="status">已清空<button type="button" @click="undo()">復原</button></p>
 </template>

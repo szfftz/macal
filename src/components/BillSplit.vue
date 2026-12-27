@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { billLines, splitBills } from '../lib/guide.js'
+import { billLines, splitBills } from '../lib/bills.js'
 import { sideItems, tierOf } from '../lib/pricing.js'
 import { artOfName } from '../data/menu.js'
 import FoodArt from './FoodArt.vue'

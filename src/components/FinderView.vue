@@ -4,7 +4,7 @@ import { artOfName, CATEGORIES } from '../data/menu.js'
 import { couponTitle } from '../data/coupons.js'
 import { WILDCARDS, planToLines, wantsNow } from '../lib/finder.js'
 import FinderWorker from '../lib/finder.worker.js?worker&inline' // 包進主檔，網站更新後開著的舊畫面才不會找不到
-import { splitBills } from '../lib/guide.js'
+import { splitBills } from '../lib/bills.js'
 import { periodOf, quote, tierOf } from '../lib/pricing.js'
 import BillSplit from './BillSplit.vue'
 import DealSwitches from './DealSwitches.vue'
