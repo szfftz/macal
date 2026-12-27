@@ -59,7 +59,7 @@ html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent;
 .dish { flex: none; width: 64px; height: 50px; padding: 4px; background: var(--tile); border-radius: 10px; } dialog header h2 { flex: 1; min-width: 0; }
 .extras { display: grid; gap: 8px; margin: 0 0 6px 14px; padding-left: 14px; border-left: 3px solid var(--gold); }
 .edit { min-height: 44px; margin-left: 8px; padding: 4px 8px; font-size: .92rem; color: var(--muted); }
-.toast { position: fixed; bottom: 24px; left: 50%; z-index: 6; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 4px 6px 4px 18px; border-radius: 10px; background: var(--ink); color: #fff; white-space: nowrap; }
+.toast { position: fixed; top: calc(10px + env(safe-area-inset-top)); left: 50%; z-index: 6; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 4px 6px 4px 18px; border-radius: 10px; background: var(--ink); color: #fff; white-space: nowrap; }
 .toast button { min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--gold); font-weight: 600; }
 .item .art, .item .name { grid-column: 1 / -1; } .item .name { align-self: start; font-weight: 500; }
 .item .unsure { color: var(--warn); }
@@ -67,6 +67,7 @@ html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent;
 .meta b { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
 .zone { display: inline-block; font-style: normal; font-size: .82rem; font-weight: 600; line-height: 1.4; padding: 0 6px; border: 1px solid var(--deal); color: var(--deal); border-radius: 4px; white-space: nowrap; }
 .notice { background: var(--warn-soft); color: var(--warn); padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; font-size: .92rem; }
+.finder .about { margin-top: 24px; }
 .about { color: var(--muted); font-size: .88rem; display: grid; gap: 6px; max-width: 65ch; }
 .empty { color: var(--muted); padding: 20px 0; }
 .link { border: 0; background: none; text-decoration: underline; padding: 4px; }
@@ -219,7 +220,7 @@ details[open] > summary::after { transform: rotate(-135deg); }
 
   html.locked { overflow: hidden; }
   .tools { padding: 6px 16px; } .tools input { max-width: none; }
-  .choose { width: 100%; } .toast { bottom: calc(var(--tabs) + 10px); }
+  .choose { width: 100%; } .toast { left: 16px; right: 16px; transform: none; justify-content: space-between; }
 
   .cats { padding: 4px 16px; } .cats button { min-height: 44px; padding: 0 12px; }
   .layout { grid-template-columns: minmax(0, 1fr); padding: 16px 16px calc(var(--tabs) + 88px); }
