@@ -29,7 +29,7 @@ const line = computed(() => ({
 }))
 const total = computed(() => unitPrice(line.value, props.menu) * form.qty)
 
-onMounted(() => dialog.value.showModal())
+onMounted(() => { dialog.value.showModal(); dialog.value.focus() })
 function submit() {
   emit('add', line.value)
   dialog.value.close()
@@ -37,7 +37,7 @@ function submit() {
 </script>
 
 <template>
-  <dialog ref="dialog" aria-labelledby="dlg-title" @close="emit('close')" @click.self="dialog.close()">
+  <dialog tabindex="-1" ref="dialog" aria-labelledby="dlg-title" @close="emit('close')" @click.self="dialog.close()">
     <form @submit.prevent="submit">
       <header>
         <h2 id="dlg-title">{{ item.name }}</h2>

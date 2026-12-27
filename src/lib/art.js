@@ -104,11 +104,13 @@ const salad = (top) => p('M18 36q-4-12 9-13 2-10 14-8 7-8 15 0 12-3 14 8 12 1 8 
 const pancakes = () => el(48, 64, 40, 6, '#fffdf8', soft) + [57, 48, 39].map((y) => r(20, y - 6, 56, 11, 5.5, '#d08a3f') + r(20, y - 7, 56, 9, 4.5, '#f2bf74')).join('') + p('M25 33q23-9 46 0 3 9-3 9-4 0-5-5-15 4-30 0-1 8-5 8-6 0-3-12z', '#b3672a') + r(42, 23, 13, 8, 2.5, '#ffe58a') + shine(46, 25, 2.5, 1) + face(48, 50, 0.98)
 const soup = (s) => g(s ? '' : 'translate(11 16) scale(.77)', steam + p('M20 25h56l-6 40q-.7 5-6 5H32q-5.3 0-6-5z', '#fffdf8', soft) + p('M22.5 38h51l-3 20H25.5z', '#ffe08a') + el(48, 25, 28.5, 7.5, '#ffe07a') + [38, 48, 58, 44, 53].map((x, i) => c(x, i < 3 ? 23.5 : 28, 2.4, '#f7b32b')).join('') + face(48, 46, 1.05))
 const bottle = (color, label) => r(40, 2, 16, 9, 3, label) + p('M42 11h12v5q10 4 10 14v34q0 6-6 6H38q-6 0-6-6V30q0-10 10-14z', color) + shine(37, 28, 1.8, 5) + r(32, 54, 32, 7, 0, label) + faceOn(color, 48, 41, 0.95)
-// 分享盒：小房子，食物從窗戶探出來
-const box = (inner, roof = CORAL) => r(66, 4, 9, 16, 2, '#d9a77c') + r(64, 2, 13, 5, 2, '#c68f62')
-  + r(13, 32, 70, 38, 4, '#fff6e6', soft) + r(19, 35, 58, 27, 5, '#ffdf9e') + g('translate(20 31) scale(.58)', inner)
-  + r(13, 60, 70, 10, 4, '#fff6e6') + r(16, 58, 64, 5, 2.5, '#d9a77c')
-  + p('M20 11q1-3 4-3h48q3 0 4 3l13 20q2 4-2 4H9q-4 0-2-4z', roof) + p('M8 33q5 7 10 0 5 7 10 0 5 7 10 0 5 7 10 0 5 7 10 0 5 7 10 0 5 7 10 0 5 7 10 0l-1-3H9z', '#fff0ea') + face(48, 19, 1.05)
+// 分享盒：斜頂、有提把的屋型外帶紙盒，餐點放在盒子前面
+const box = (inner, color = CORAL, shade = '#d4543f') =>
+  p('M27 17V8q0-5 5-5h28q5 0 5 5v9z', color) + r(36, 7.5, 20, 5, 2.5, '#fdf0d9')
+  + p('M70 32l12-3v33q0 3-3 4l-9 3z', shade) + p('M66 16l16 13-12 3z', shade)
+  + p('M11 32l10-16h45l4 16z', color) + p('M11 32l10-16h45l4 16z', '#ffffff38')
+  + p('M10 32h60v37H14q-4 0-4-4z', color) + r(10, 31, 60, 2, 1, '#ffffff80') + shine(17, 39, 2, 4)
+  + face(33, 45, 0.95) + g('translate(41 35.5) scale(.52)', inner)
 const bag = p('M37 16q0-11 11-11t11 11', 'none', 'stroke="#d8cbb6" stroke-width="4" stroke-linecap="round"') + p('M23 16h50l4 50q0 4-4 4H23q-4 0-4-4z', '#fffdf8', soft) + p('M20.8 56h54.4l1 10q0 4-3 4H23q-4 0-3.2-4z', '#ffe08a') + face(48, 38, 1.15)
 const half = (a, b) => g('translate(-6 14) scale(.8)', a) + g('translate(40 22) scale(.68)', b)
 
@@ -144,13 +146,13 @@ const ART = {
   'm-pork-cake': () => g('translate(-12 0)', pancakes()) + el(75, 58, 17, 8, '#8a5236') + shine(69, 54, 5, 1.5), 'm-cake': () => pancakes(),
   combo50: () => half(burger(['sauce', 'lettuce', 'crispy']), cup(cola)), combo69: () => half(burger(['beef', 'cheese', 'beef', 'cheese']), cup(lemon)),
   happy: () => half(burger(['beef']), cup(honey, 0)) + g('rotate(8 76 15)', r(65, 3, 22, 25, 3, '#6aa9dc') + r(65, 3, 4, 25, 2, '#4b8bc0') + face(77.5, 14, 0.55, 'happy')), 'happy-nobook': () => half(burger(['beef']), cup(honey, 0)),
-  'box-chicken': () => box(drum(18, 22, -12) + drum(78, 22, 12, undefined, 1) + drum(48, 20, 0, undefined, 2), '#f2a65a'),
-  'box-chicken-s': () => box(drum(18, 22, -12, '#d5622f') + drum(78, 22, 12, '#d5622f', 1) + drum(48, 20, 0, '#d5622f', 2)),
-  'box-wing-s': () => box(wing(4, 24, '#d5622f') + wing(56, 24, '#d5622f', 1) + wing(30, 14, '#d5622f', 2)),
-  'box-wing': () => box(wing(4, 24, '#e9ab4a') + wing(56, 24, '#e9ab4a', 1) + wing(30, 14, '#e9ab4a', 2), '#f2a65a'),
-  'box-nug20': () => box(g('translate(0 -20)', nuggets(6)), '#7fb8dc'), 'box-nug30': () => box(g('translate(0 -16)', nuggets(10)), '#b893d6'),
-  'box-mix': () => box(drum(16, 22, -10) + drum(48, 20, 0, undefined, 1) + nugget(70, 32, 2) + nugget(71, 13, 3), '#83c04e'),
-  'box-qp': () => box(g('translate(-9 8) scale(.62)', burger(['cheese', 'beef', 'cheese'])) + g('translate(45 8) scale(.62)', burger(['cheese', 'beef', 'cheese'])), '#a9745a'),
+  'box-chicken': () => box(drum(24, 33, 12) + drum(76, 33, -12, undefined, 1) + drum(50, 30, 0, undefined, 2), '#ffd45e', '#e9b53a'),
+  'box-chicken-s': () => box(drum(24, 33, 12, '#d5622f') + drum(76, 33, -12, '#d5622f', 1) + drum(50, 30, 0, '#d5622f', 2), '#ff9d8f', '#e87b6c'),
+  'box-wing-s': () => box(wing(4, 42, '#c9532a') + wing(52, 42, '#c9532a', 1) + wing(28, 20, '#c9532a', 2), '#ff9d8f', '#e87b6c'),
+  'box-wing': () => box(wing(4, 42, '#e9ab4a') + wing(52, 42, '#e9ab4a', 1) + wing(28, 20, '#e9ab4a', 2), '#ffd45e', '#e9b53a'),
+  'box-nug20': () => box(nuggets(6), '#7fb8dc', '#5f9bc2'), 'box-nug30': () => box(nuggets(10), '#b893d6', '#9a75ba'),
+  'box-mix': () => box(drum(20, 33, 10) + drum(52, 31, 0, undefined, 1) + nugget(72, 32, 2) + nugget(73, 52, 3), '#83c04e', '#68a037'),
+  'box-qp': () => box(g('translate(-12 20) scale(.72)', burger(['cheese', 'beef', 'cheese'])) + g('translate(42 20) scale(.72)', burger(['cheese', 'beef', 'cheese'])), '#a9745a', '#8a5b44'),
   'fries-s': () => fries(0), 'fries-m': () => fries(2), 'fries-l': () => fries(4),
   hash: () => g('rotate(-8 48 42)', r(12, 22, 72, 40, 18, '#eba94a') + [[26, 32], [70, 32], [24, 50], [72, 51], [48, 28], [40, 56], [58, 56]].map(([x, y]) => el(x, y, 4, 1.7, '#f8d083')).join('') + face(48, 41, 1.2)),
   'wing-s6': () => g('translate(4 2) scale(.9)', [[34, 0], [10, 20], [54, 20], [0, 46], [30, 48], [60, 46]].map(([x, y], i) => wing(x, y, '#d5622f', i)).join('')),
