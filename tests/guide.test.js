@@ -67,3 +67,10 @@ test('隨機：餐點不漏不重複，每筆金額正確且加起來等於應�
   }
   assert.ok(split > 30)
 })
+
+test('照著點餐：其他餐點一樣一步，數量合併', () => {
+  const [b] = plan([set, L('apple-pie', 2), L('oreo')], {})
+  const rest = (place) => guideSteps(b, menu, { place }).slice(1, -1)
+  assert.deepEqual(rest('counter').map((s) => s.say), ['我要一份大麥克經典配餐，飲料中杯可樂。', '再兩份蘋果派。', '再一份OREO 冰炫風。'])
+  assert.deepEqual(rest('kiosk').map((s) => s.do), ['點一份大麥克經典配餐，飲料中杯可樂', '點兩份蘋果派', '點一份OREO 冰炫風'])
+})

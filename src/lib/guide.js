@@ -129,11 +129,12 @@ export function guideSteps(b, menu, { place, takeout, app, car, index = 0, count
     else push('sweet-card', '拿出甜心卡給店員看', `我要用甜心卡${k > 1 ? `${num(k)}組，每組` : '，'}買${n(buy)}，送${n(free)}。`, lines)
   }
   for (const p of b.combos) push('combo50', kiosk ? `點「1+1 星級點」$${p.price}，選${n(p.red)}和${n(p.white)}` : '點 1+1 星級點', `我要 1+1 星級點 ${p.price} 元的，${n(p.red)}配${n(p.white)}。`, p.lines)
-  const rest = merge(b.rest, menu)
-  if (rest.length) {
-    const list = rest.map((r) => `${num(r.n)}份${r.say}`)
-    push(rest[0].line.itemId, kiosk ? `點${list.join('；')}` : '點其他餐點', `${steps.length > (app ? 2 : 1) ? '另外還要' : '我要'}${list.join('；')}。`, rest.map((r) => r.line))
-  }
+  // 一樣餐點一步，點完一樣勾一樣
+  const more = b.coupon || b.sweet.length || b.combos.length
+  merge(b.rest, menu).forEach((r, i) => {
+    const what = `${num(r.n)}份${r.say}`
+    push(r.line.itemId, kiosk ? `點${what}` : '', `${i ? '再' : more ? '另外還要' : '我要'}${what}。`, [r.line])
+  })
   if (b.vip) push('add-vip', '出示得來速 VIP 卡', `我要用 VIP 卡，加 10 元換${b.vip.choices.map(spoken).join('、')}。`, [b.vip])
   push('piggy', `確認金額是 $${b.total}，再付款`, `請問總共是 ${b.total} 元嗎？`)
   return steps

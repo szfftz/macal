@@ -152,6 +152,8 @@ html:has(dialog[open]) { overflow: hidden; }
 .step .art { flex: none; width: 44px; height: 34px; } .step > span { flex: 1; min-width: 0; }
 .step .act { color: var(--muted); font-size: .92rem; } .step .act:only-child { color: inherit; font-size: 1rem; }
 .step q { display: block; font-size: 1.1rem; font-weight: 600; quotes: "「" "」"; }
+.step.now { border-color: var(--main); background: var(--main-soft); box-shadow: inset 0 0 0 1px var(--main); }
+.guide header h2 { margin-right: auto; }
 .step:has(:checked) { background: var(--bg); } .step:has(:checked) > :not(input) { opacity: .45; }
 .mobile-bar, .sheet-close, .scrim { display: none; }
 
