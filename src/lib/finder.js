@@ -214,6 +214,18 @@ export function findBest(wants, menu, opts, coupons, { period, isOpen = () => tr
   return { ...best, singles, surplus, approx }
 }
 
+/** 想吃的清單裡，這個時段買得到的（早晚都賣的換成目前時段那份） */
+export function wantsNow(wants, menu, period) {
+  const out = {}
+  const fits = (id) => (wild[id] ? ['all', period].includes(wild[id].period) : !!menu[id] && [null, period].includes(periodOf(menu[id])))
+  const swap = (id) => menu[id]?.twin ?? Object.values(menu).find((i) => i.twin === id)?.id
+  for (const [id, n] of Object.entries(wants)) {
+    const use = fits(id) ? id : swap(id)
+    if (use && fits(use)) out[use] = (out[use] || 0) + n
+  }
+  return out
+}
+
 /** 把找到的買法變成購物車的品項 */
 export function planToLines(plan) {
   const blank = { tier: null, drink: null, largeFries: false, choices: null }

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { ITEMS } from '../src/data/menu.js'
 import { couponHints, quote } from '../src/lib/pricing.js'
-import { WILDCARDS, findBest, planToLines } from '../src/lib/finder.js'
+import { WILDCARDS, findBest, planToLines, wantsNow } from '../src/lib/finder.js'
 
 const menu = Object.fromEntries(ITEMS.map((i) => [i.id, i]))
 const base = { onePlusOne: true, sweetCard: false, vip: false, split: false, bigger: true }
@@ -146,3 +146,19 @@ test('選很多樣：不漏餐點、價格接近最省、不會太久', () => {
   check(wants, o, Object.values(C), plan)
 })
 test('甜心卡不限組數', () => assert.equal(find({ americano: 10 }, { sweetCard: true, bigger: false }).cost, 250))
+
+test('換時段：早晚都賣的照算，另一個時段才有的先不算', () => {
+  const wants = { nug6: 1, 'fries-m': 1, 'cola-m': 1, '*burger': 1, '*drink': 1 }
+  assert.deepEqual(wantsNow(wants, menu, 'day'), wants)
+  const now = wantsNow(wants, menu, 'morning')
+  assert.deepEqual(now, { 'm-nug6': 1, 'cola-m': 1, '*drink': 1 })
+  assert.ok(findBest(now, menu, base, [], { period: 'morning' }))
+  assert.deepEqual(wantsNow({ 'm-nug6': 1, nug6: 2, hash: 1 }, menu, 'day'), { nug6: 3 })
+})
+test('每一樣單獨選都算得出來', () => {
+  for (const period of ['day', 'morning'])
+    for (const id of [...ITEMS.filter((i) => !i.choose && !['addon', 'share'].includes(i.cat)).map((i) => i.id), ...WILDCARDS.map((w) => w.id)]) {
+      const now = wantsNow({ [id]: 1 }, menu, period)
+      if (Object.keys(now).length) assert.ok(findBest(now, menu, base, [], { period }), `${period} ${id}`)
+    }
+})

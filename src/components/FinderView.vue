@@ -2,7 +2,8 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { artOfName, CATEGORIES } from '../data/menu.js'
 import { couponTitle } from '../data/coupons.js'
-import { WILDCARDS, planToLines } from '../lib/finder.js'
+import { WILDCARDS, planToLines, wantsNow } from '../lib/finder.js'
+import FinderWorker from '../lib/finder.worker.js?worker&inline' // 包進主檔，網站更新後開著的舊畫面才不會找不到
 import { periodOf, quote, tierOf } from '../lib/pricing.js'
 import BillSplit from './BillSplit.vue'
 import DealSwitches from './DealSwitches.vue'
@@ -30,7 +31,12 @@ const groups = computed(() => {
 })
 const nameOf = (id) => WILDCARDS.find((w) => w.id === id)?.name ?? props.menu[id].name
 const artOf = (id) => WILDCARDS.find((w) => w.id === id)?.art ?? id
-const total = computed(() => Object.values(wants.value).reduce((s, n) => s + n, 0))
+const openMenu = computed(() => Object.fromEntries(props.items.map((i) => [i.id, i])))
+// 另一個時段才有的留在清單上，但不列入計算
+const now = computed(() => wantsNow(wants.value, openMenu.value, props.period))
+const isLater = (id) => !Object.keys(wantsNow({ [id]: 1 }, openMenu.value, props.period)).length
+const total = computed(() => Object.values(now.value).reduce((s, n) => s + n, 0))
+const listed = computed(() => Object.keys(wants.value).length)
 function change(id, d) {
   const n = (wants.value[id] || 0) + d
   if (n > 0) wants.value[id] = n
@@ -50,12 +56,11 @@ function search() {
   busy.value = true
   timer = setTimeout(() => {
     if (!worker) {
-      worker = new Worker(new URL('../lib/finder.worker.js', import.meta.url), { type: 'module' })
+      worker = new FinderWorker()
       worker.onmessage = ({ data }) => { if (data.id === job) { plan.value = data.plan; busy.value = false; failed.value = !data.plan } }
       worker.onerror = () => { busy.value = false; failed.value = true; stop() }
     }
-    const open = Object.fromEntries(props.items.map((i) => [i.id, i]))
-    worker.postMessage(JSON.parse(JSON.stringify({ id, wants: wants.value, menu: open, opts: props.activeOpts, coupons: props.coupons, period: props.period })))
+    worker.postMessage(JSON.parse(JSON.stringify({ id, wants: now.value, menu: openMenu.value, opts: props.activeOpts, coupons: props.coupons, period: props.period })))
   }, 150)
 }
 watch(() => [wants.value, props.items, props.activeOpts, props.coupons, props.period], search, { deep: true, immediate: true })
@@ -112,10 +117,11 @@ const steps = computed(() => (plan.value?.steps ?? []).map((b) => ({ ...b, ...de
     <aside id="receipt" class="panel" :class="{ open: sheet }">
       <button type="button" class="sheet-close" @click="sheet = false">收起買法</button>
       <section class="receipt" aria-label="最省買法">
-        <header><h2>{{ plan?.approx ? '這樣買很省' : '最省這樣買' }}</h2><button v-if="total" type="button" class="link" @click="emit('clear')">清空</button></header>
-        <p v-if="!total" class="empty"><FoodArt id="piggy" />先選想吃的，最省的買法會出現在這裡。</p>
+        <header><h2>{{ plan?.approx ? '這樣買很省' : '最省這樣買' }}</h2><button v-if="listed" type="button" class="link" @click="emit('clear')">清空</button></header>
+        <p v-if="!listed" class="empty"><FoodArt id="piggy" />先選想吃的，最省的買法會出現在這裡。</p>
+        <p v-else-if="!total" class="notice">選的餐點現在這個時段都沒有賣，請切換時段或再選別的。</p>
         <div id="answer" aria-live="polite" :aria-busy="busy" :class="{ busy }">
-          <p v-if="failed && !busy" class="notice">這個時段湊不出這些餐點，請切換時段或換一樣。</p>
+          <p v-if="failed && !busy" class="notice">沒有算出來，請再試一次。<button type="button" class="link" @click="search">重新計算</button></p>
           <template v-else-if="plan && total">
             <ol class="steps">
               <li v-for="(s, i) in steps" :key="i"><div><span class="tag">{{ s.tag }}</span> {{ s.title }}<small v-if="s.sub">{{ s.sub }}</small><span class="minis"><FoodArt v-for="(id, j) in s.gives" :id="id" :key="j" class="mini" /></span></div><span class="num">${{ s.cost }}</span></li>
@@ -131,12 +137,12 @@ const steps = computed(() => (plan.value?.steps ?? []).map((b) => ({ ...b, ...de
           </template>
           <p v-else-if="busy" class="empty">計算中…</p>
         </div>
-        <template v-if="total">
+        <template v-if="listed">
         <h3>想吃的</h3>
         <ul class="lines two">
-          <li v-for="(q, id) in wants" :key="id">
+          <li v-for="(q, id) in wants" :key="id" :class="{ later: isLater(id) }">
             <FoodArt :id="artOf(id)" />
-            <div class="what">{{ nameOf(id) }}</div>
+            <div class="what">{{ nameOf(id) }}<small v-if="isLater(id)">{{ period === 'day' ? '早餐才有' : '10:30 後才有' }}，先不計算</small></div>
             <QtyButtons :n="q" :name="nameOf(id)" @minus="change(id, -1)" @plus="change(id, 1)" />
           </li>
         </ul>
@@ -145,8 +151,8 @@ const steps = computed(() => (plan.value?.steps ?? []).map((b) => ({ ...b, ...de
 
       </section>
     </aside>
-    <button v-if="total && !sheet" type="button" class="mobile-bar" @click="sheet = true">
-      <span>{{ total }} 樣</span><b>{{ busy ? '計算中…' : plan ? `${plan.approx ? '應付' : '最省'} $${plan.cost}` : '湊不出來' }}</b><span>看買法</span>
+    <button v-if="listed && !sheet" type="button" class="mobile-bar" @click="sheet = true">
+      <span>{{ total }} 樣</span><b>{{ busy ? '計算中…' : plan ? `${plan.approx ? '應付' : '最省'} $${plan.cost}` : total ? '沒有算出來' : '這個時段沒賣' }}</b><span>看買法</span>
     </button>
   </div>
 </template>
