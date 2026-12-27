@@ -11,12 +11,6 @@ export const PRESETS = [
     note: '只有一個來源提到，適用哪些套餐不明，請先看 APP。' },
 ]
 
-// 2026-12-27 已到期，留作登錄新券的範本
-export const LAST_WEEK = [
-  { type: 'bogo', buy: 'fries-l' }, { type: 'bogo', buy: 'nug6' }, { type: 'bogo', buy: 'oreo' },
-  { type: 'bogo', buy: 'hash' }, { type: 'buyget', buy: 'fried1', get: ['fries-m'] }, { type: 'spend', min: 250, get: ['fries-m'] },
-]
-
 export function couponTitle(c, menu) {
   const n = (id) => menu[id]?.name ?? id
   const get = (c.get ?? []).map(n).join('／')
@@ -25,4 +19,5 @@ export function couponTitle(c, menu) {
     setget: () => `買超值全餐，送${get}`, spend: () => `滿 $${c.min}，送${get}`,
   }[c.type]()
 }
-export const couponActive = (c, today) => c.on && (!c.until || today <= c.until)
+export const couponExpired = (c, today) => !!c.until && c.until < today
+export const couponActive = (c, today) => c.on && !couponExpired(c, today)

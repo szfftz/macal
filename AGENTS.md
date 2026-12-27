@@ -1,0 +1,55 @@
+# macal 維護指南（給 LLM）
+
+台灣麥當勞門市價格試算，Vue 3 + Vite，純前端。網站：https://szfftz.github.io/macal/
+
+## 更新優惠券（最常做的事）
+
+使用者會給 APP 券的截圖或文字。只改 `src/data/coupons.js` 的 `PRESETS`：
+
+```js
+{ id: 'w0104-fries', kind: 'app', type: 'bogo', buy: 'fries-l', until: '2027-01-10', note: '' }
+```
+
+| type | 意思 | 必填欄位 |
+|---|---|---|
+| `bogo` | 單點買一送一 | `buy` |
+| `buyget` | 買 X 送 Y | `buy`、`get` |
+| `price` | 單品特價 | `buy`、`price` |
+| `setget` | 買超值全餐送 Y | `get` |
+| `spend` | 滿額送 Y | `min`、`get` |
+
+- `buy` 和 `get` 填 `src/data/menu.js` 的品項 id。`get` 是陣列，多項代表擇一。
+- `id` 每次都用新的，不可用 `u` 開頭（保留給使用者自己登錄的券）。
+- `kind`：APP 券用 `app`，問卷禮用 `survey`。
+- `until` 是最後可用日 `YYYY-MM-DD`，過期會自動隱藏。更新時直接刪掉過期的券，不必保留舊優惠。
+- 限平日、限歡樂送等程式沒有處理的條件，寫在 `note`。歡樂送專用券不要加，這裡只算門市價。
+- 券預設不勾選，由使用者自己啟用。
+- 截圖看不清楚就問，不要猜。不要做自動抓券或排程。
+
+## 更新價格與菜單
+
+改 `src/data/menu.js`，同時更新 `DATA_DATE`、檔頭來源註解和 README 的日期。
+
+- 至少比對兩個近期來源。仍有出入的加 `unsure: '說明'`，不要自己挑一個當定論。
+- 限定品項加 `until`；停售的直接刪除。
+- 新品項要在 `src/lib/art.js` 的 `ART` 加自繪插圖，否則測試會失敗。不要使用官方照片、商標或角色。
+- 甜心卡 A／B 區在 `SWEET_CARD`，1+1 在 `ONE_PLUS_ONE`，配餐加價在 `DAY_TIERS` 與 `MORNING_TIERS`。
+
+## 計算規則
+
+- `src/lib/pricing.js`、`src/lib/coupons.js`：菜單試算。`src/lib/finder.js`：幫我找最省，在 Web Worker 執行。
+- 同一筆結帳：甜心卡與 1+1 擇一；APP 券限一張，不與甜心卡併用；VIP 卡不與其他優惠併用。勾「願意分開結帳」才可疊加。
+- 改規則時兩邊要一起改，測試會檢查結果一致。
+
+## 發布
+
+```bash
+npm test
+git add -A && git commit && git push
+npm run deploy
+```
+
+- repo 屬於 GitHub 帳號 `szfftz`。`npm run deploy` 會自動用它的登入；`git push` 若回 403，改用：
+  `GH_TOKEN="$(gh auth token --user szfftz)" git push`
+- repo 是公開的，commit 使用已設定好的 noreply 信箱，不要放入個人資料。
+- 主要在手機使用，改畫面後要檢查 320、390px 寬度與橫放。

@@ -129,12 +129,10 @@ summary { padding: 13px 2px; font-weight: 600; cursor: pointer; }
 #answer.busy { opacity: .55; }
 
 .coupons { max-width: 1160px; margin: auto; padding: 24px 24px 60px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 36px; align-items: start; }
-.coupons h3 { margin-top: 26px; }
 .coupon-list { list-style: none; padding: 0; margin-top: 12px; display: grid; gap: 8px; }
 .coupon-list li { display: flex; justify-content: space-between; gap: 10px; align-items: start; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
 .coupon-list .check { align-items: start; } .coupon-list input { margin-top: 3px; }
 .coupon-list .link { flex: none; }
-.coupon-list .expired { opacity: .65; }
 .coupon-form { display: grid; gap: 12px; margin-top: 12px; }
 .coupon-form input, .coupon-form select { width: 100%; min-width: 0; height: 46px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
 

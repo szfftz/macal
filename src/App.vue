@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, reactive, ref, watch, watchEffect } from 'vue'
 import { CATEGORIES, DATA_DATE, ITEMS, SET_DRINKS, SWEET_CARD } from './data/menu.js'
-import { PRESETS, couponActive } from './data/coupons.js'
+import { PRESETS, couponActive, couponExpired } from './data/coupons.js'
 import { planToLines } from './lib/finder.js'
 import { isAvailable, quote, suggestSet, sweetCardValid, warnings } from './lib/pricing.js'
 import ItemDialog from './components/ItemDialog.vue'
@@ -24,7 +24,7 @@ const view = ref('menu')
 const sheet = ref(false)
 const wants = ref(Object.fromEntries(Object.entries(saved.wants ?? {}).filter(([id]) => id[0] === '*' || known.has(id))))
 const mine = saved.coupons ?? []
-const coupons = ref([...PRESETS.map((p) => ({ ...p, on: mine.find((c) => c.id === p.id)?.on ?? false })), ...mine.filter((c) => c.id.startsWith('u'))])
+const coupons = ref([...PRESETS.map((p) => ({ ...p, on: mine.find((c) => c.id === p.id)?.on ?? false })), ...mine.filter((c) => c.id.startsWith('u'))].filter((c) => !couponExpired(c, today)))
 // 依台北時間預選供應時段
 const clock = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Taipei', hour: '2-digit', minute: '2-digit' })
 const period = ref(clock >= '05:00' && clock < '10:30' ? 'morning' : 'day')
