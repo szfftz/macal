@@ -21,7 +21,12 @@ try {
 process.env.GIT_TERMINAL_PROMPT = '0' // 權限不足時直接報錯，不要停在輸入密碼
 
 try {
-  await ghpages.publish('dist', { nojekyll: true, message: 'Deploy' })
+  ghpages.clean() // 上次推送失敗會在快取留下半成品分支，導致之後都失敗
+  // gh-pages 失敗時 Promise 仍會 resolve，錯誤只給 callback，所以自己包一層
+  await new Promise((resolve, reject) => {
+    ghpages.publish('dist', { nojekyll: true, message: 'Deploy' }, (err) => (err ? reject(err) : resolve()))?.catch?.(reject)
+  })
+  if (!sh('git', ['ls-remote', '--heads', 'origin', 'gh-pages'])) throw new Error('遠端沒有 gh-pages 分支')
   console.log(`已推送到 gh-pages，約一分鐘後更新：https://${owner}.github.io/${repo}/`)
 } catch (e) {
   console.error('發布失敗：', e.message)
