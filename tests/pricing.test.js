@@ -113,3 +113,7 @@ test('不分時段：兩份價格一致、單點不警告混時段，套餐才�
   assert.equal(warnings([L('bigmac'), L('hash')], menu).length, 1)
   assert.equal(warnings([L('m-chicken', 1, { tier: 'MB', drink: 'cola-s' }), L('fries-m')], menu).length, 1)
 })
+
+test('分享盒都有寫內容物', () => {
+  for (const i of ITEMS.filter((x) => x.cat === 'share')) assert.ok(i.contents, i.id)
+})

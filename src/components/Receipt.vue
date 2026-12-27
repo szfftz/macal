@@ -19,7 +19,7 @@ function parts(l) {
 function detail(l, menu) {
   if (l.choices) return l.choices.join('＋')
   const t = tierOf(l.tier)
-  if (!t) return ''
+  if (!t) return menu[l.itemId].contents ?? ''
   return [t.name, l.largeFries && '換大薯', l.drink && menu[l.drink].name].filter(Boolean).join('．')
 }
 </script>

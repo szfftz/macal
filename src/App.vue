@@ -182,6 +182,7 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
             <span class="name">
               <button type="button" class="hit" @click="pick(i)">{{ i.name }}</button>
               <small v-if="!c.allDay && allDay(i)">不分時段</small>
+              <small v-if="i.contents">{{ i.contents }}</small>
               <small v-if="i.note">{{ i.note }}</small>
               <small v-if="i.until">至 {{ i.until.slice(5).replace('-', '/') }}</small>
               <small v-if="i.unsure" class="unsure">{{ i.unsure }}</small>
