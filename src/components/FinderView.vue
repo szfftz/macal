@@ -11,7 +11,8 @@ import QtyButtons from './QtyButtons.vue'
 const props = defineProps({ menu: Object, items: Array, period: String, query: String, coupons: Array, activeOpts: Object })
 const opts = defineModel('opts', { type: Object })
 const wants = defineModel('wants', { type: Object })
-const emit = defineEmits(['use'])
+const emit = defineEmits(['use', 'clear'])
+const sheet = defineModel('sheet', { type: Boolean })
 const plan = ref(null)
 const busy = ref(false)
 const failed = ref(false)
@@ -72,9 +73,6 @@ function describe(b) {
   return { title: b.gives.map(n).join('＋') }
 }
 const steps = computed(() => (plan.value?.steps ?? []).map((b) => ({ ...b, ...describe(b), tag: KIND[b.kind] })).sort((a, b) => b.cost - a.cost))
-const showAnswer = () => document.getElementById('answer').scrollIntoView({
-  behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start',
-})
 </script>
 
 <template>
@@ -104,23 +102,14 @@ const showAnswer = () => document.getElementById('answer').scrollIntoView({
       </details>
     </main>
 
-    <aside class="panel">
+    <aside id="receipt" class="panel" :class="{ open: sheet }">
+      <button type="button" class="sheet-close" @click="sheet = false">收起買法</button>
       <section class="receipt" aria-label="最省買法">
-        <header><h2>想吃的</h2><button v-if="total" type="button" class="link" @click="wants = {}">清空</button></header>
+        <header><h2>最省這樣買</h2><button v-if="total" type="button" class="link" @click="emit('clear')">清空</button></header>
         <p v-if="!total" class="empty"><FoodArt id="piggy" />先選想吃的，最省的買法會出現在這裡。</p>
-        <ul v-else class="lines two">
-          <li v-for="(q, id) in wants" :key="id">
-            <FoodArt :id="artOf(id)" />
-            <div class="what">{{ nameOf(id) }}</div>
-            <QtyButtons :n="q" :name="nameOf(id)" :full="full" @minus="change(id, -1)" @plus="change(id, 1)" />
-          </li>
-        </ul>
-        <DealSwitches v-model="opts" finder />
-
         <div id="answer" aria-live="polite" :aria-busy="busy" :class="{ busy }">
           <p v-if="failed && !busy" class="notice">這個時段湊不出這些餐點，請切換時段或換一樣。</p>
           <template v-else-if="plan && total">
-            <h3>最省這樣買</h3>
             <ol class="steps">
               <li v-for="(s, i) in steps" :key="i"><div><span class="tag">{{ s.tag }}</span> {{ s.title }}<small v-if="s.sub">{{ s.sub }}</small><span class="minis"><FoodArt v-for="(id, j) in s.gives" :id="id" :key="j" class="mini" /></span></div><span class="num">${{ s.cost }}</span></li>
             </ol>
@@ -134,9 +123,21 @@ const showAnswer = () => document.getElementById('answer').scrollIntoView({
           </template>
           <p v-else-if="busy" class="empty">計算中…</p>
         </div>
+        <template v-if="total">
+        <h3>想吃的</h3>
+        <ul class="lines two">
+          <li v-for="(q, id) in wants" :key="id">
+            <FoodArt :id="artOf(id)" />
+            <div class="what">{{ nameOf(id) }}</div>
+            <QtyButtons :n="q" :name="nameOf(id)" :full="full" @minus="change(id, -1)" @plus="change(id, 1)" />
+          </li>
+        </ul>
+        </template>
+        <DealSwitches v-model="opts" finder />
+
       </section>
     </aside>
-    <button v-if="total" type="button" class="mobile-bar" @click="showAnswer">
+    <button v-if="total && !sheet" type="button" class="mobile-bar" @click="sheet = true">
       <span>{{ total }} 樣</span><b>{{ busy ? '計算中…' : plan ? `最省 $${plan.cost}` : '湊不出來' }}</b><span>看買法</span>
     </button>
   </div>

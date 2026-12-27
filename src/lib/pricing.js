@@ -148,8 +148,9 @@ export function warnings(lines, menu) {
   const out = []
   const times = new Set(lines.map((l) => (allDay(menu[l.itemId]) && !l.tier ? null : periodOf(menu[l.itemId]))).filter(Boolean))
   if (times.size > 1) out.push('餐點混了早餐與 10:30 後供應的品項，可能無法同一次點到。')
-  const sets = lines.filter((l) => l.tier).reduce((s, l) => s + l.qty, 0)
+  // 超值全餐、分享盒、兒童餐每份可加購一份
+  const sets = lines.filter((l) => DAY_TIERS.some((t) => t.id === l.tier) || ['share', 'kids'].includes(menu[l.itemId].cat)).reduce((s, l) => s + l.qty, 0)
   const addons = lines.filter((l) => menu[l.itemId].needs === 'set').reduce((s, l) => s + l.qty, 0)
-  if (addons > 0 && sets === 0) out.push('地瓜球加購價要搭配套餐，請加一份套餐或改點單點價。')
+  if (addons > sets) out.push('地瓜球加購價限超值全餐、分享盒或兒童餐，每份加購一份。')
   return out
 }

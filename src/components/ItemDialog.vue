@@ -5,12 +5,15 @@ import FoodArt from './FoodArt.vue'
 import PickerSelect from './PickerSelect.vue'
 import { choiceExtra, drinkSurcharge, sideItems, tierOf, tiersFor, unitPrice } from '../lib/pricing.js'
 
-const props = defineProps({ item: Object, menu: Object })
+const props = defineProps({ item: Object, line: Object, menu: Object })
 const emit = defineEmits(['add', 'close'])
 const dialog = ref(null)
 const tiers = tiersFor(props.item)
 const groups = CHOICES[props.item.choose] ?? []
-const form = reactive({ tier: null, drink: 'cola-m', largeFries: false, patty: false, qty: 1, choices: groups.map((g) => g.options[0]) })
+const form = reactive({ tier: null, drink: 'cola-m', largeFries: false, patty: false, qty: 1, choices: groups.map((g) => g.options[0]),
+  // 修改已加入的餐點：帶入原本的選擇
+  ...(props.line && { tier: props.line.tier, drink: props.line.drink ?? 'cola-m', largeFries: props.line.largeFries, patty: !!props.line.patty, qty: props.line.qty }),
+  ...(props.line?.choices && { choices: [...props.line.choices] }) })
 
 const patty = pattyOf(props.item.id)
 const tier = computed(() => tierOf(form.tier))
@@ -42,29 +45,32 @@ function submit() {
   <dialog tabindex="-1" ref="dialog" aria-labelledby="dlg-title" @close="emit('close')" @click.self="dialog.close()">
     <form @submit.prevent="submit">
       <header>
+        <FoodArt :id="item.id" class="dish" />
         <h2 id="dlg-title">{{ item.name }}</h2>
         <button type="button" class="icon" aria-label="關閉" @click="dialog.close()">✕</button>
       </header>
 
       <div class="body">
-        <FoodArt :id="item.id" />
         <fieldset v-if="tiers.length">
           <legend>單點或套餐</legend>
           <label class="option">
             <input v-model="form.tier" type="radio" name="tier" :value="null">
             <span>單點</span><b>${{ item.price }}</b>
           </label>
-          <label v-for="t in tiers" :key="t.id" class="option">
+          <template v-for="t in tiers" :key="t.id">
+          <label class="option">
             <input v-model="form.tier" type="radio" name="tier" :value="t.id">
             <span>{{ t.name }}<small>{{ t.contents }}</small><span class="minis"><FoodArt v-for="id in sideItems(t, form.drink, form.largeFries && form.tier === t.id)" :id="id" :key="id" class="mini" /></span></span><b>${{ item.price + t.surcharge }}</b>
           </label>
+          <div v-if="form.tier === t.id && (t.drink || t.fries)" class="extras">
+            <PickerSelect v-if="t.drink" v-model="form.drink" label="套餐飲料" :groups="drinkGroups" />
+            <label v-if="t.fries" class="check">
+              <input v-model="form.largeFries" type="checkbox">
+              <FoodArt id="fries-l" class="mini" /> 中薯換大薯 +${{ LARGE_FRIES_UPGRADE.price }}
+            </label>
+          </div>
+          </template>
         </fieldset>
-
-        <PickerSelect v-if="tier?.drink" v-model="form.drink" label="套餐飲料" :groups="drinkGroups" />
-        <label v-if="tier?.fries" class="check">
-          <input v-model="form.largeFries" type="checkbox">
-          <FoodArt id="fries-l" class="mini" /> 中薯換大薯 +${{ LARGE_FRIES_UPGRADE.price }}
-        </label>
 
         <label v-if="patty" class="check">
           <input v-model="form.patty" type="checkbox">
@@ -80,7 +86,7 @@ function submit() {
           <output>{{ form.qty }}</output>
           <button type="button" aria-label="增加數量" @click="form.qty++">+</button>
         </div>
-        <button class="primary">加入　${{ total }}</button>
+        <button class="primary">{{ props.line ? '更新' : '加入' }}　${{ total }}</button>
       </footer>
     </form>
   </dialog>

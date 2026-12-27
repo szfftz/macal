@@ -1,6 +1,6 @@
 <script setup>
 import { couponTitle } from '../data/coupons.js'
-import { artOfName, pattyOf } from '../data/menu.js'
+import { artOfName, hasOptions, pattyOf } from '../data/menu.js'
 import { sideItems, tierOf, unitPrice } from '../lib/pricing.js'
 import CouponStatus from './CouponStatus.vue'
 import DealSwitches from './DealSwitches.vue'
@@ -9,7 +9,7 @@ import QtyButtons from './QtyButtons.vue'
 
 defineProps({ lines: Array, menu: Object, result: Object, suggestion: Object, notices: Array, hints: Array, coupons: Array })
 const opts = defineModel('opts', { type: Object })
-const emit = defineEmits(['qty', 'clear', 'apply', 'add'])
+const emit = defineEmits(['qty', 'clear', 'apply', 'add', 'edit'])
 
 // 套餐或組合裡的東西
 function parts(l) {
@@ -39,7 +39,7 @@ function detail(l, menu) {
         <FoodArt :id="l.itemId" />
         <div class="what">{{ menu[l.itemId].name }}<small v-if="detail(l, menu)">{{ detail(l, menu) }}</small><span v-if="parts(l).length" class="minis"><FoodArt v-for="(id, i) in parts(l)" :id="id" :key="i" class="mini" /></span></div>
         <QtyButtons :n="l.qty" :name="menu[l.itemId].name" :full="!!menu[l.itemId].max && l.qty >= menu[l.itemId].max" @minus="emit('qty', l, -1)" @plus="emit('qty', l, 1)" />
-        <span class="num">${{ unitPrice(l, menu) * l.qty }}</span>
+        <span class="num">${{ unitPrice(l, menu) * l.qty }}<button v-if="hasOptions(menu[l.itemId])" type="button" class="link edit" :aria-label="`修改${menu[l.itemId].name}`" @click="emit('edit', l)">修改</button></span>
       </li>
     </ul>
 

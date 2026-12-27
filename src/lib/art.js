@@ -173,7 +173,7 @@ const ART = {
   'fries-s': () => fries(0), 'fries-m': () => fries(2), 'fries-l': () => fries(4),
   hash: () => g('rotate(-8 48 42)', r(12, 22, 72, 40, 18, '#eba94a') + [[26, 32], [70, 32], [24, 50], [72, 51], [48, 28], [40, 56], [58, 56]].map(([x, y]) => el(x, y, 4, 1.7, '#f8d083')).join('') + face(48, 41, 1.2)),
   'wing-s6': () => g('translate(4 2) scale(.9)', [[34, 0], [10, 20], [54, 20], [0, 46], [30, 48], [60, 46]].map(([x, y], i) => wing(x, y, '#d5622f', i)).join('')),
-  'wing-s': () => g('translate(-10 -10) scale(1.2)', wing(16, 10, '#d5622f') + wing(40, 38, '#d5622f', 1)), wing: () => g('translate(-10 -10) scale(1.2)', wing(16, 10, '#e9ab4a') + wing(40, 38, '#e9ab4a', 1)),
+  'wing-s': () => g('translate(-10 -10) scale(1.2)', wing(16, 10, '#d5622f') + wing(40, 38, '#d5622f', 1)),
   fruit: () => p('M20 10h56l-3 56q0 4-4 4H27q-4 0-4-4z', '#eaf6e2', soft) + r(20, 8, 56, 8, 3, '#83c04e') + p('M48 30q-6-4-12 0-7 5-3 16 4 10 10 9 5 1 10-9 3-12-5-16z', '#ee6352') + line('M43 29q0-4 3-6', 2) + face(42.5, 41, 0.62) + p('M52 60q-2-14 14-18 4 14-6 19-5 2-8-1z', '#ffe9b8') + p('M66 42q4 14-6 19', 'none', 'stroke="#ee6352" stroke-width="3" stroke-linecap="round"'),
   'soup-s': () => soup(0), 'soup-l': () => soup(1), cone: () => cone(false), 'cone-l': () => cone(true),
   oreo: () => flurry(1), oreo2: () => flurry(2), 'apple-pie': () => pie('#f4c95d'),

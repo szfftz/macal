@@ -1,6 +1,7 @@
 // 台灣麥當勞門市價（新台幣）。整理日期 2026-12-28，非官方資料。
 // 交叉比對 baliman.tw（12/22）、matis.cc（12/19）、sekainomys.com（12/27）、money101.com.tw（12/3）、
 // cashfeel.com.tw（12/16）、cpok.tw/29621（12/17）、cpok.tw/69899（5/27 調價）、dailydietitian.com.tw（12/28）。採多數一致的數字；只有單一來源或仍有出入的標 unsure。
+// 供應期間、配餐與分享盒內容、1+1 品項、兒童餐加價另以官網 mcdonalds.com/tw 核對（12/28）；官網多半不列單點價。
 // 2026-09-02 停售與 11/24 結束的限定品項已移除。
 export const DATA_DATE = '2026-12-28'
 
@@ -124,7 +125,6 @@ export const ITEMS = [
   m('nug4', '麥克雞塊（4 塊）', 48, 'side'),
   m('wing-s', '勁辣香雞翅（2 塊）', 49, 'side', { time: 'day' }),
   m('wing-s6', '勁辣香雞翅（6 塊）', 130, 'side', { time: 'day' }),
-  m('wing', '酥嫩雞翅（2 塊）', 49, 'side', { time: 'day', unsure: '有些門市可能沒賣' }),
   m('side-salad', '四季沙拉', 55, 'side', { time: 'day' }),
   m('fruit', '水果袋', 42, 'side'),
   m('soup-s', '玉米湯（小）', 48, 'side'),
@@ -192,6 +192,7 @@ const PATTIES = [
   { name: '勁辣雞腿排', price: 55, art: 'spicy-thigh', items: ['spicy-thigh'] },
 ]
 export const pattyOf = (id) => PATTIES.find((p) => p.items.includes(id))
+export const hasOptions = (item) => !!(item.set || item.choose || pattyOf(item.id))
 
 // 甜心卡：買 A 區任一項，送 B 區任一項
 export const SWEET_CARD = {

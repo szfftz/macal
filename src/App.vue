@@ -1,6 +1,6 @@
 <script setup>
-import { computed, onBeforeUnmount, ref, watch, watchEffect } from 'vue'
-import { CATEGORIES, DATA_DATE, ITEMS, SET_DRINKS, SWEET_CARD, pattyOf } from './data/menu.js'
+import { computed, nextTick, onBeforeUnmount, ref, watch, watchEffect } from 'vue'
+import { CATEGORIES, DATA_DATE, ITEMS, SET_DRINKS, SWEET_CARD, hasOptions } from './data/menu.js'
 import { PRESETS, couponActive, couponExpired } from './data/coupons.js'
 import { planToLines } from './lib/finder.js'
 import { couponHints, isAvailable, isListed, quote, suggestSet, sweetCardValid, tiersFor, warnings } from './lib/pricing.js'
@@ -73,7 +73,7 @@ function add(line, list = lines.value) {
   else list.push({ ...line, key })
 }
 function pick(item) {
-  if (item.set || item.choose || pattyOf(item.id)) active.value = item
+  if (hasOptions(item)) active.value = item
   else addOne(item)
 }
 const addOne = (item) => add({ itemId: item.id, qty: 1, tier: null, drink: null, largeFries: false, choices: null })
@@ -89,6 +89,30 @@ function changeQty(line, d) {
   line.qty += d
   if (line.qty <= 0) lines.value = lines.value.filter((l) => l !== line)
 }
+const editing = ref(null)
+function edit(line) { editing.value = line; active.value = menu[line.itemId] }
+function save(line) {
+  const old = lines.value.indexOf(editing.value)
+  if (old < 0) return add(line)
+  const list = lines.value.filter((l) => l !== editing.value)
+  const n = list.length
+  add(line, list)
+  if (list.length > n) list.splice(old, 0, list.pop()) // 留在原本的位置
+  lines.value = list
+}
+// 清空後幾秒內可以復原
+const undo = ref(null)
+let undoTimer = 0
+function clearAll(target) {
+  const before = target.value
+  target.value = Array.isArray(before) ? [] : {}
+  sheet.value = false
+  undo.value = () => { target.value = before; undo.value = null }
+  clearTimeout(undoTimer)
+  undoTimer = setTimeout(() => { undo.value = null }, 6000)
+}
+const clearLines = () => clearAll(lines)
+const clearWants = () => clearAll(wants)
 function applySuggestion() {
   const { next, set } = suggestion.value
   const list = next.filter((l) => l !== set).map((l) => ({ ...l }))
@@ -117,6 +141,7 @@ function show(v) {
   view.value = v
   query.value = ''
   sheet.value = false
+  undo.value = null
   window.scrollTo(0, 0)
 }
 const goTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
@@ -130,6 +155,17 @@ const onClick = (e) => {
 }
 addEventListener('click', onClick)
 
+// 滑到一半開始搜尋時，回到結果開頭
+watch(query, async () => {
+  await nextTick()
+  const el = document.querySelector('.layout')
+  if (el.getBoundingClientRect().top < 0) el.scrollIntoView()
+})
+watch([lines, wants], () => {
+  if (view.value === 'menu' ? count.value : Object.keys(wants.value).length) undo.value = null // 又點了新的就不能再復原，免得蓋掉
+  else sheet.value = false
+}, { deep: true })
+
 // 面板打開時鎖住背景捲動
 watchEffect(() => document.documentElement.classList.toggle('locked', sheet.value || !!active.value))
 
@@ -142,7 +178,7 @@ function onScroll() {
   frame = requestAnimationFrame(() => {
     frame = 0
     if (view.value !== 'menu') return
-    const passed = [...document.querySelectorAll('.cat')].filter((s) => s.getBoundingClientRect().top < 130)
+    const passed = [...document.querySelectorAll('.cat')].filter((s) => s.getBoundingClientRect().top < 150)
     current.value = passed.at(-1)?.id ?? sections.value[0]?.id
   })
 }
@@ -210,13 +246,14 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
     </main>
     <aside id="receipt" :class="{ open: sheet }">
       <button type="button" class="sheet-close" @click="sheet = false">收起明細</button>
-      <Receipt v-model:opts="opts" :lines="lines" :menu="menu" :result="result" :suggestion="suggestion" :notices="notices" :hints="hints" :coupons="activeCoupons" @add="(id) => addOne(menu[id])" @qty="changeQty" @clear="lines = []" @apply="applySuggestion" />
+      <Receipt v-model:opts="opts" :lines="lines" :menu="menu" :result="result" :suggestion="suggestion" :notices="notices" :hints="hints" :coupons="activeCoupons" @add="(id) => addOne(menu[id])" @qty="changeQty" @edit="edit" @clear="clearLines" @apply="applySuggestion" />
     </aside>
   </div>
 
-  <FinderView v-else v-model:opts="opts" v-model:wants="wants" :menu="menu" :items="available" :period="period" :query="query" :coupons="activeCoupons" :active-opts="activeOpts" @use="usePlan" />
+  <FinderView v-else v-model:opts="opts" v-model:wants="wants" v-model:sheet="sheet" :menu="menu" :items="available" :period="period" :query="query" :coupons="activeCoupons" :active-opts="activeOpts" @clear="clearWants" @use="usePlan" />
 
-  <div v-if="sheet && view === 'menu'" class="scrim" @click="sheet = false" />
+  <div v-if="sheet" class="scrim" @click="sheet = false" />
   <button v-if="count && view === 'menu' && !sheet" type="button" class="mobile-bar" @click="sheet = true"><span>{{ count }} 份</span><b>應付 ${{ result.total }}</b><span>{{ hints.some((h) => h.state === 'add') ? '可加免費餐點' : '看明細' }}</span></button>
-  <ItemDialog v-if="active" :key="active.id" :item="active" :menu="menu" @add="add" @close="active = null" />
+  <ItemDialog v-if="active" :key="active.id" :item="active" :line="editing" :menu="menu" @add="save" @close="active = editing = null" />
+  <p v-if="undo" class="toast" role="status">已清空<button type="button" @click="undo()">復原</button></p>
 </template>
