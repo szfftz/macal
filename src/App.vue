@@ -5,9 +5,9 @@ import { PRESETS, couponActive, couponExpired } from './data/coupons.js'
 import { planToLines } from './lib/finder.js'
 import { isAvailable, isListed, quote, suggestSet, sweetCardValid, tiersFor, warnings } from './lib/pricing.js'
 import ItemDialog from './components/ItemDialog.vue'
-import CouponView from './components/CouponView.vue'
 import FinderView from './components/FinderView.vue'
 import FoodArt from './components/FoodArt.vue'
+import MyDeals from './components/MyDeals.vue'
 import QtyButtons from './components/QtyButtons.vue'
 import Receipt from './components/Receipt.vue'
 
@@ -19,8 +19,8 @@ const available = ITEMS.filter((i) => isAvailable(i, today))
 const known = new Set(available.map((i) => i.id))
 
 const lines = ref((saved.lines ?? []).filter((l) => known.has(l.itemId) && (!l.drink || known.has(l.drink))))
-const opts = ref({ sweetCard: false, onePlusOne: true, vip: false, bigger: true, split: false, ...saved.opts })
-const view = ref(['menu', 'finder', 'coupons'].includes(saved.view) ? saved.view : 'menu')
+const opts = ref({ sweetCard: false, app: (saved.coupons ?? []).some((c) => c.on), onePlusOne: true, vip: false, bigger: true, split: false, ...saved.opts })
+const view = ref(saved.view === 'finder' ? 'finder' : 'menu')
 const sheet = ref(false)
 const wants = ref(Object.fromEntries(Object.entries(saved.wants ?? {}).filter(([id]) => id[0] === '*' || known.has(id))))
 const mine = saved.coupons ?? []
@@ -40,7 +40,7 @@ watch([lines, opts, wants, coupons, view], () => {
 const menu = Object.fromEntries(ITEMS.map((i) => [i.id, i]))
 const cardValid = sweetCardValid(today)
 const activeOpts = computed(() => ({ ...opts.value, sweetCard: opts.value.sweetCard && cardValid }))
-const activeCoupons = computed(() => coupons.value.filter((c) => couponActive(c, today)))
+const activeCoupons = computed(() => (opts.value.app ? coupons.value.filter((c) => couponActive(c, today)) : []))
 const result = computed(() => quote(lines.value, menu, activeOpts.value, activeCoupons.value))
 const suggestion = computed(() => suggestSet(lines.value, menu, activeOpts.value, SET_DRINKS, activeCoupons.value))
 const notices = computed(() => warnings(lines.value, menu))
@@ -153,9 +153,9 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
   <div class="band"><header class="top">
     <div class="brand"><h1>macal</h1><p>台灣麥當勞門市價試算．非官方</p></div>
     <nav class="views" aria-label="功能">
-      <button v-for="(n, k) in { menu: '菜單試算', finder: '幫我找最省', coupons: '我的優惠券' }" :key="k" type="button" :aria-current="view === k ? 'page' : null" @click="show(k)">{{ n }}</button>
+      <button v-for="(n, k) in { menu: '菜單試算', finder: '幫我找最省' }" :key="k" type="button" :aria-current="view === k ? 'page' : null" @click="show(k)">{{ n }}</button>
     </nav>
-    <div v-if="view !== 'coupons'" class="tools">
+    <div class="tools">
       <div class="segment" role="group" aria-label="供應時段">
         <button type="button" :aria-pressed="period === 'morning'" @click="period = 'morning'">早餐</button>
         <button type="button" :aria-pressed="period === 'day'" @click="period = 'day'">10:30 後</button>
@@ -164,13 +164,14 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
     </div>
   </header></div>
 
+  <MyDeals v-model:opts="opts" v-model:coupons="coupons" :menu="menu" :card-valid="cardValid" />
+
   <nav v-if="view === 'menu'" ref="catBar" class="cats" aria-label="菜單分類">
     <button v-for="(c, i) in sections" :key="c.id" type="button" :data-cat="c.id" :aria-current="(current ? current === c.id : i === 0) ? 'true' : null" @click="goTo(c.id)">{{ c.name }}</button>
   </nav>
 
   <div v-if="view === 'menu'" class="layout">
     <main>
-      <label v-if="cardValid && !query" class="check card-switch"><input v-model="opts.sweetCard" type="checkbox"><FoodArt id="sweet-card" class="mini" /> 使用甜心卡（買A區送B區）</label>
       <p v-if="!sections.length" class="empty">找不到「{{ query }}」，換個關鍵字試試。</p>
       <section v-for="c in sections" :id="c.id" :key="c.id" class="cat">
         <h2>{{ c.name }}</h2>
@@ -203,12 +204,11 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
     </main>
     <aside id="receipt" :class="{ open: sheet }">
       <button type="button" class="sheet-close" @click="sheet = false">收起明細</button>
-      <Receipt v-model:opts="opts" :lines="lines" :menu="menu" :result="result" :suggestion="suggestion" :notices="notices" :card-valid="cardValid" :coupon-count="activeCoupons.length" @coupons="show('coupons')" @qty="changeQty" @clear="lines = []" @apply="applySuggestion" />
+      <Receipt v-model:opts="opts" :lines="lines" :menu="menu" :result="result" :suggestion="suggestion" :notices="notices" @qty="changeQty" @clear="lines = []" @apply="applySuggestion" />
     </aside>
   </div>
 
-  <FinderView v-else-if="view === 'finder'" v-model:opts="opts" v-model:wants="wants" :menu="menu" :items="available" :period="period" :coupons="activeCoupons" :card-valid="cardValid" :active-opts="activeOpts" @use="usePlan" @coupons="show('coupons')" />
-  <CouponView v-else v-model="coupons" :menu="menu" />
+  <FinderView v-else v-model:opts="opts" v-model:wants="wants" :menu="menu" :items="available" :period="period" :coupons="activeCoupons" :active-opts="activeOpts" @use="usePlan" />
 
   <div v-if="sheet && view === 'menu'" class="scrim" @click="sheet = false" />
   <button v-if="count && view === 'menu' && !sheet" type="button" class="mobile-bar" @click="sheet = true"><span>{{ count }} 份</span><b>應付 ${{ result.total }}</b><span>看明細</span></button>

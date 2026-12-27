@@ -8,10 +8,10 @@ import DealSwitches from './DealSwitches.vue'
 import FoodArt from './FoodArt.vue'
 import QtyButtons from './QtyButtons.vue'
 
-const props = defineProps({ menu: Object, items: Array, period: String, coupons: Array, cardValid: Boolean, activeOpts: Object })
+const props = defineProps({ menu: Object, items: Array, period: String, coupons: Array, activeOpts: Object })
 const opts = defineModel('opts', { type: Object })
 const wants = defineModel('wants', { type: Object })
-const emit = defineEmits(['use', 'coupons'])
+const emit = defineEmits(['use'])
 const query = ref('')
 const plan = ref(null)
 const busy = ref(false)
@@ -115,7 +115,7 @@ const showAnswer = () => document.getElementById('answer').scrollIntoView({
             <QtyButtons :n="q" :name="nameOf(id)" :full="full" @minus="change(id, -1)" @plus="change(id, 1)" />
           </li>
         </ul>
-        <DealSwitches v-model="opts" finder :card-valid="cardValid" :coupon-count="coupons.length" @coupons="emit('coupons')" />
+        <DealSwitches v-model="opts" finder />
 
         <div id="answer" aria-live="polite" :aria-busy="busy" :class="{ busy }">
           <p v-if="failed && !busy" class="notice">這個時段湊不出這些餐點，請切換時段或換一樣。</p>

@@ -1,4 +1,4 @@
-// 這裡列出的券會顯示在「我的優惠券」分頁，使用者只要勾選自己有的。
+// 勾選「有 APP」後會列出這些券，使用者只要勾選自己有的。
 // type：bogo 買一送一｜buyget 買 X 送 Y（get 多項代表擇一）｜price 特價｜setget 買超值全餐送 Y｜amsetget 買早餐套餐送 Y｜spend 滿額送 Y
 export const PRESETS = [
   { id: 'w1228-ball', kind: 'app', type: 'price', buy: 'sweet-ball', price: 50, until: '2026-12-31', note: '' },
