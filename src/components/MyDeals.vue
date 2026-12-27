@@ -1,14 +1,16 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { couponArts, couponTitle } from '../data/coupons.js'
+import { couponPeriod } from '../lib/pricing.js'
 import CouponStatus from './CouponStatus.vue'
 import FoodArt from './FoodArt.vue'
 
-defineProps({ menu: Object, cardValid: Boolean, hints: Array })
+const props = defineProps({ usable: Array, menu: Object, cardValid: Boolean, hints: Array })
 defineEmits(['add'])
 const opts = defineModel('opts', { type: Object })
 const coupons = defineModel('coupons', { type: Array })
-const picked = computed(() => coupons.value.filter((c) => c.on).length)
+const can = (c) => props.usable.includes(c.id)
+const picked = computed(() => coupons.value.filter((c) => c.on && can(c)).length)
 const sheet = ref(null)
 // 第一次勾 APP 就直接打開選券
 const onApp = (e) => { if (e.target.checked && !picked.value && coupons.value.length) sheet.value.showModal() }
@@ -25,20 +27,21 @@ const onApp = (e) => { if (e.target.checked && !picked.value && coupons.value.le
     <CouponStatus :hints="hints" :coupons="coupons" :menu="menu" used @add="$emit('add', $event)" />
     <dialog ref="sheet" class="picker" aria-labelledby="coupon-title" @click.self="sheet.close()">
       <header><h2 id="coupon-title">選優惠券</h2><button type="button" class="icon" aria-label="關閉" @click="sheet.close()">✕</button></header>
-      <ul class="coupon-list">
+      <div class="coupon-scroll"><ul class="coupon-list">
         <li v-for="c in coupons" :key="c.id">
           <label class="check">
-            <input v-model="c.on" type="checkbox">
+            <input type="checkbox" :checked="c.on && can(c)" :disabled="!can(c)" @change="c.on = $event.target.checked">
             <FoodArt :id="couponArts(c).at(-1)" class="mini" />
             <span>
               {{ couponTitle(c, menu) }}
               <small v-if="c.kind === 'survey'">問卷禮</small>
-              <small v-if="c.until">至 {{ c.until.slice(5).replace('-', '/') }}</small>
+              <small v-if="!can(c)">{{ couponPeriod(c, menu) === 'morning' ? '早餐才能用' : '10:30 後才能用' }}</small>
+              <small v-else-if="c.until">至 {{ c.until.slice(5).replace('-', '/') }}</small>
               <small v-if="c.note">{{ c.note }}</small>
             </span>
           </label>
         </li>
-      </ul>
+      </ul></div>
       <footer><button type="button" class="primary" @click="sheet.close()">完成</button></footer>
     </dialog>
   </section>

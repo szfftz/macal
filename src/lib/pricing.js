@@ -12,6 +12,14 @@ const twins = new Set(ITEMS.flatMap((i) => (i.twin ? [i.id, i.twin] : [])))
 const allDay = (i) => twins.has(i.id) || !periodOf(i)
 /** 同一項有早餐與 10:30 後兩份時，只列目前時段那份 */
 export const isListed = (i, period) => !twins.has(i.id) || periodOf(i) === period
+/** 優惠券限哪個時段：morning、day，或 null（都能用） */
+export function couponPeriod(c, menu) {
+  if (c.type === 'setget') return 'day'
+  if (c.type === 'amsetget') return 'morning'
+  return c.buy && !allDay(menu[c.buy]) ? periodOf(menu[c.buy]) : null
+}
+/** 目前時段能不能用 */
+export const couponUsable = (c, menu, period) => [null, period].includes(couponPeriod(c, menu))
 export const isAvailable = (item, today) => !item.until || today <= item.until
 export const sweetCardValid = (today) => today >= SWEET_CARD.from && today <= SWEET_CARD.until
 

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { CHOICES, artOfName, ITEMS, SWEET_CARD, ONE_PLUS_ONE, SET_DRINKS, MORNING_DRINKS, CATEGORIES } from '../src/data/menu.js'
-import { unitPrice, quote, bestDiscounts, suggestSet, warnings, isAvailable, sweetCardValid } from '../src/lib/pricing.js'
+import { unitPrice, quote, bestDiscounts, suggestSet, warnings, isAvailable, sweetCardValid, couponUsable } from '../src/lib/pricing.js'
 import { hasArt, artFor } from '../src/lib/art.js'
 import { WILDCARDS } from '../src/lib/finder.js'
 
@@ -25,6 +25,14 @@ test('套餐換美式是固定加價，早餐配餐規則相同', () => {
   const price = (item, tier, drink) => unitPrice(L(item, 1, { tier, drink }), menu)
   assert.deepEqual(['americano', 'americano-g', 'americano-gl', 'green-m', 'tea-hot'].map((d) => price('bigmac', 'A', d)), [158, 168, 178, 153, 148])
   assert.deepEqual(['americano', 'americano-g', 'green-m', 'lemon-m'].map((d) => price('m-sausage-egg', 'MB', d)), [115, 125, 110, 108])
+})
+
+test('用不到的時段不能選券', () => {
+  const am = { type: 'amsetget', get: ['hash'] }, set = { type: 'setget', get: ['fries-s'] }
+  const ball = { type: 'price', buy: 'sweet-ball', price: 50 }, survey = { type: 'buyget', buy: 'mcchicken', get: ['cone'] }
+  const ok = (p) => [am, set, ball, survey].map((c) => couponUsable(c, menu, p))
+  assert.deepEqual(ok('day'), [false, true, true, true])
+  assert.deepEqual(ok('morning'), [true, false, false, true])
 })
 
 test('加肉片', () => {

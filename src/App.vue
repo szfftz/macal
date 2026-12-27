@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch, watchEffect } from 'vu
 import { CATEGORIES, DATA_DATE, ITEMS, SET_DRINKS, SWEET_CARD, hasOptions } from './data/menu.js'
 import { PRESETS, couponActive, couponExpired } from './data/coupons.js'
 import { planToLines } from './lib/finder.js'
-import { couponHints, isAvailable, isListed, quote, suggestSet, sweetCardValid, tiersFor, warnings } from './lib/pricing.js'
+import { couponHints, couponUsable, isAvailable, isListed, quote, suggestSet, sweetCardValid, tiersFor, warnings } from './lib/pricing.js'
 import ItemDialog from './components/ItemDialog.vue'
 import FinderView from './components/FinderView.vue'
 import FoodArt from './components/FoodArt.vue'
@@ -40,7 +40,9 @@ watch([lines, opts, wants, coupons, view], () => {
 const menu = Object.fromEntries(ITEMS.map((i) => [i.id, i]))
 const cardValid = sweetCardValid(today)
 const activeOpts = computed(() => ({ ...opts.value, sweetCard: opts.value.sweetCard && cardValid }))
-const activeCoupons = computed(() => (opts.value.app ? coupons.value.filter((c) => couponActive(c, today)) : []))
+// 這個時段用不到的券不能選，也不列入計算；勾選會留著，換時段就恢復
+const usable = computed(() => coupons.value.filter((c) => couponUsable(c, menu, period.value)).map((c) => c.id))
+const activeCoupons = computed(() => (opts.value.app ? coupons.value.filter((c) => couponActive(c, today) && usable.value.includes(c.id)) : []))
 const result = computed(() => quote(lines.value, menu, activeOpts.value, activeCoupons.value))
 const hints = computed(() => couponHints(lines.value, menu, activeOpts.value, activeCoupons.value))
 const suggestion = computed(() => suggestSet(lines.value, menu, activeOpts.value, SET_DRINKS, activeCoupons.value))
@@ -203,7 +205,7 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
     </div>
   </header></div>
 
-  <MyDeals v-model:opts="opts" v-model:coupons="coupons" :menu="menu" :card-valid="cardValid" :hints="view === 'menu' ? hints : []" @add="(id) => addOne(menu[id])" />
+  <MyDeals v-model:opts="opts" v-model:coupons="coupons" :menu="menu" :usable="usable" :card-valid="cardValid" :hints="view === 'menu' ? hints : []" @add="(id) => addOne(menu[id])" />
   <div class="tools">
     <input v-model="query" type="search" placeholder="搜尋餐點" aria-label="搜尋餐點">
   </div>

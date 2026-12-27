@@ -1,5 +1,5 @@
 <script setup>
-import { couponTitle } from '../data/coupons.js'
+import { couponArts, couponTitle } from '../data/coupons.js'
 import { artOfName, hasOptions, pattyOf } from '../data/menu.js'
 import { sideItems, tierOf, unitPrice } from '../lib/pricing.js'
 import CouponStatus from './CouponStatus.vue'
@@ -56,13 +56,13 @@ function detail(l, menu) {
     <dl class="sum" aria-live="polite">
       <div><dt>原價</dt><dd>${{ result.subtotal }}</dd></div>
       <div v-for="(p, i) in result.sweet" :key="'s' + i" class="off">
-        <dt>甜心卡<small>買{{ menu[p.buy].name }}，送{{ menu[p.free].name }}</small></dt><dd>−${{ p.saved }}</dd>
+        <FoodArt id="sweet-card" class="mini" /><dt>甜心卡<small>買{{ menu[p.buy].name }}，送{{ menu[p.free].name }}</small></dt><dd>−${{ p.saved }}</dd>
       </div>
       <div v-for="(p, i) in result.combos" :key="'c' + i" class="off">
-        <dt>1+1 = ${{ p.price }}<small>{{ menu[p.red].name }}＋{{ menu[p.white].name }}</small></dt><dd>−${{ p.saved }}</dd>
+        <FoodArt id="combo50" class="mini" /><dt>1+1 = ${{ p.price }}<small>{{ menu[p.red].name }}＋{{ menu[p.white].name }}</small></dt><dd>−${{ p.saved }}</dd>
       </div>
       <div v-for="(u, i) in result.coupons" :key="'u' + i" class="off">
-        <dt>{{ u.coupon.kind === 'survey' ? '問卷禮' : 'APP 券' }}<small>{{ couponTitle(u.coupon, menu) }}</small></dt><dd>−${{ u.saved }}</dd>
+        <FoodArt :id="u.coupon.kind === 'survey' ? couponArts(u.coupon).at(-1) : 'app-icon'" class="mini" /><dt>{{ u.coupon.kind === 'survey' ? '問卷禮' : 'APP 券' }}<small>{{ couponTitle(u.coupon, menu) }}</small></dt><dd>−${{ u.saved }}</dd>
       </div>
       <div class="total"><dt>應付</dt><dd>${{ result.total }}</dd></div>
     </dl>
