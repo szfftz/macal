@@ -7,7 +7,7 @@ defineEmits(['coupons'])
 
 <template>
   <div class="switches">
-    <label class="check"><input v-model="opts.sweetCard" type="checkbox" :disabled="!cardValid"> 使用甜心卡（買 A 送 B）</label>
+    <label class="check"><input v-model="opts.sweetCard" type="checkbox" :disabled="!cardValid"> 使用甜心卡（買A區送B區）</label>
     <label v-if="opts.sweetCard && cardValid" class="check sub"><input v-model="opts.buyCard" type="checkbox"> 還沒有卡，這次一起買 +${{ SWEET_CARD.price }}</label>
     <p v-if="!cardValid" class="hint">甜心卡效期 {{ SWEET_CARD.from }} 至 {{ SWEET_CARD.until }}，今天不能用。</p>
     <label class="check"><input v-model="opts.onePlusOne" type="checkbox"> 單點可湊 1+1</label>

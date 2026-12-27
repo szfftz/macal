@@ -127,6 +127,8 @@ const ART = {
   'add-sauce': () => p('M20 28h56l-6 34H26z', '#fff') + el(48, 28, 28, 9, '#e9e3d8') + el(48, 28, 23, 6.5, '#c2541d'), 'add-bag': () => bag,
 }
 ART['add-ball'] = ART['sweet-ball']
+ART['corn-cup'] = () => p('M24 30h48l-6 40H30z', '#fff') + p('M26 44h44l-2 13H28z', '#6fae3c') + el(48, 30, 24, 9, '#ffc72c') + [34, 42, 50, 58, 38, 47, 56, 63].map((x, i) => c(x, i < 4 ? 27 : 32, 3, '#f0a30a')).join('')
+ART['apple-juice'] = () => p('M56 14l5-12h8v3h-6l-4 10z', '#fff') + r(30, 14, 36, 56, 3, '#8dbb3f') + r(30, 14, 36, 8, 3, '#6f9a2c') + c(48, 46, 11, '#d8392b') + p('M48 36q1-6 6-7', 'none', 'stroke="#5b3a1c" stroke-width="2.5" stroke-linecap="round"')
 for (const [id, color] of Object.entries({ cola, zero: '#1f1a1a', sprite: '#d8ecd2', lemon, black: tea, green }))
   for (const [suffix, size] of [['s', 0], ['m', 1]]) ART[`${id}-${suffix}`] = () => cup(color, size)
 

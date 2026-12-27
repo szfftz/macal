@@ -35,6 +35,10 @@
 - 新品項要在 `src/lib/art.js` 的 `ART` 加自繪插圖，否則測試會失敗。不要使用官方照片、商標或角色。
 - 甜心卡 A／B 區在 `SWEET_CARD`，1+1 在 `ONE_PLUS_ONE`，配餐加價在 `DAY_TIERS` 與 `MORNING_TIERS`。
 
+## 儲存
+
+`src/App.vue` 把這一餐、優惠設定、想吃的清單、優惠券和目前分頁存在 localStorage（`macal-v1`）。刪除品項時，載入會自動略過已不存在的 id。供應時段不存，每次依台北時間預選。
+
 ## 計算規則
 
 - `src/lib/pricing.js`、`src/lib/coupons.js`：菜單試算。`src/lib/finder.js`：幫我找最省，在 Web Worker 執行。
@@ -42,6 +46,8 @@
 - 改規則時兩邊要一起改，測試會檢查結果一致。
 
 ## 發布
+
+每次更新完成、測試通過後，直接 commit、push、deploy，不必再問使用者。發布後開網站確認新版已上線。
 
 ```bash
 npm test

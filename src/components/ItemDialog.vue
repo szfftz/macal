@@ -1,7 +1,8 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
-import { CHOICES, LARGE_FRIES_UPGRADE, MORNING_DRINKS, SET_DRINKS } from '../data/menu.js'
+import { artOfName, CHOICES, LARGE_FRIES_UPGRADE, MORNING_DRINKS, SET_DRINKS } from '../data/menu.js'
 import FoodArt from './FoodArt.vue'
+import PickerSelect from './PickerSelect.vue'
 import { drinkSurcharge, tierOf, tiersFor, unitPrice } from '../lib/pricing.js'
 
 const props = defineProps({ item: Object, menu: Object })
@@ -14,6 +15,10 @@ const form = reactive({ tier: null, drink: 'cola-m', largeFries: false, qty: 1, 
 const tier = computed(() => tierOf(form.tier))
 const isDay = props.item.set === 'day'
 const drinks = (isDay ? SET_DRINKS : MORNING_DRINKS).map((id) => props.menu[id])
+const drinkGroups = [{ options: drinks.map((d) => ({
+  value: d.id, name: d.name, art: d.id, extra: isDay && drinkSurcharge(d) ? `+$${drinkSurcharge(d)}` : '',
+})) }]
+const choiceGroups = (g) => [{ options: g.options.map((name) => ({ value: name, name, art: artOfName(name) })) }]
 const line = computed(() => ({
   itemId: props.item.id,
   qty: form.qty,
@@ -53,21 +58,13 @@ function submit() {
           </label>
         </fieldset>
 
-        <label v-if="tier?.drink" class="field">套餐飲料
-          <select v-model="form.drink">
-            <option v-for="d in drinks" :key="d.id" :value="d.id">
-              {{ d.name }}{{ isDay && drinkSurcharge(d) ? `　+$${drinkSurcharge(d)}` : '' }}
-            </option>
-          </select>
-        </label>
+        <PickerSelect v-if="tier?.drink" v-model="form.drink" label="套餐飲料" :groups="drinkGroups" />
         <label v-if="tier?.fries" class="check">
           <input v-model="form.largeFries" type="checkbox">
           中薯換大薯 +${{ LARGE_FRIES_UPGRADE.price }}
         </label>
 
-        <label v-for="(g, i) in groups" :key="g.label" class="field">{{ g.label }}
-          <select v-model="form.choices[i]"><option v-for="o in g.options" :key="o">{{ o }}</option></select>
-        </label>
+        <PickerSelect v-for="(g, i) in groups" :key="g.label" v-model="form.choices[i]" :label="g.label" :groups="choiceGroups(g)" />
       </div>
 
       <footer>

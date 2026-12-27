@@ -7,9 +7,10 @@ export const DATA_DATE = '2026-12-28'
 export const CATEGORIES = [
   { id: 'beef', name: '牛肉堡', period: 'day' },
   { id: 'chicken', name: '雞肉．魚堡', period: 'day' },
+  { id: 'breakfast', name: '早餐', period: 'morning' },
+  { id: 'sweet', name: '甜心卡', period: 'all' }, // 內容取自 SWEET_CARD，不是品項的 cat
   { id: 'salad', name: '沙拉', period: 'day' },
   { id: 'limited', name: '期間限定', period: 'day' },
-  { id: 'breakfast', name: '早餐', period: 'morning' },
   { id: 'combo', name: '1+1 星級點', period: 'day' },
   { id: 'kids', name: '兒童餐', period: 'day' },
   { id: 'share', name: '分享盒', period: 'day' },
@@ -216,3 +217,7 @@ export const CHOICES = {
   ],
   vip: [{ label: '選一項', options: ['蛋捲冰淇淋', '薯餅', '薯條（小）'] }],
 }
+
+// 選項名稱對應的插圖；不在菜單上單賣的品項另外指定
+const EXTRA_ART = { 陽光鱈魚堡: 'fish', 玉米杯: 'corn-cup', 蘋果綜合果汁: 'apple-juice', 柳丁汁: 'oj' }
+export const artOfName = (name) => EXTRA_ART[name] ?? ITEMS.find((i) => i.name === name)?.id

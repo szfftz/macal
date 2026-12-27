@@ -2,6 +2,7 @@
 import { computed, reactive, ref } from 'vue'
 import { COUPON_TYPES, couponTitle } from '../data/coupons.js'
 import { CATEGORIES } from '../data/menu.js'
+import PickerSelect from './PickerSelect.vue'
 
 const props = defineProps({ menu: Object, items: Array, today: String })
 const coupons = defineModel({ type: Array })
@@ -9,6 +10,8 @@ const error = ref('')
 
 const sellable = computed(() => props.items.filter((i) => !i.choose && !['addon', 'combo', 'kids'].includes(i.cat)))
 const groups = computed(() => CATEGORIES.map((c) => ({ ...c, items: sellable.value.filter((i) => i.cat === c.id) })).filter((c) => c.items.length))
+const itemGroups = computed(() => groups.value.map((c) => ({ name: c.name, options: c.items.map((i) => ({ value: i.id, name: i.name, art: i.id, extra: `$${i.price}` })) })))
+const typeGroups = [{ options: Object.entries(COUPON_TYPES).map(([value, name]) => ({ value, name })) }]
 const blank = () => ({ type: 'bogo', buy: 'fries-l', get: 'fries-m', price: 50, min: 250, until: '' })
 const form = reactive(blank())
 const needs = computed(() => ({
@@ -53,17 +56,11 @@ const remove = (c) => { coupons.value = coupons.value.filter((x) => x !== c) }
       <h2>登錄本週 APP 券</h2>
       <p class="hint">麥當勞沒有公開的優惠券資料可以自動抓，請照 APP 裡看到的內容填。</p>
       <form class="coupon-form" @submit.prevent="add">
-        <label class="field">優惠方式
-          <select v-model="form.type"><option v-for="(n, k) in COUPON_TYPES" :key="k" :value="k">{{ n }}</option></select>
-        </label>
-        <label v-if="needs.buy" class="field">{{ form.type === 'buyget' ? '買（X）' : '品項' }}
-          <select v-model="form.buy"><optgroup v-for="g in groups" :key="g.id" :label="g.name"><option v-for="i in g.items" :key="i.id" :value="i.id">{{ i.name }}</option></optgroup></select>
-        </label>
+        <PickerSelect v-model="form.type" label="優惠方式" :groups="typeGroups" />
+        <PickerSelect v-if="needs.buy" v-model="form.buy" :label="form.type === 'buyget' ? '買（X）' : '品項'" :groups="itemGroups" />
         <label v-if="form.type === 'price'" class="field">特價<input v-model.number="form.price" type="number" min="0" inputmode="numeric" required></label>
         <label v-if="form.type === 'spend'" class="field">消費滿<input v-model.number="form.min" type="number" min="1" inputmode="numeric" required></label>
-        <label v-if="needs.get" class="field">送（Y）
-          <select v-model="form.get"><optgroup v-for="g in groups" :key="g.id" :label="g.name"><option v-for="i in g.items" :key="i.id" :value="i.id">{{ i.name }}</option></optgroup></select>
-        </label>
+        <PickerSelect v-if="needs.get" v-model="form.get" label="送（Y）" :groups="itemGroups" />
         <label class="field">到期日（可不填）<input v-model="form.until" type="date"></label>
         <button class="primary">加入優惠券</button>
         <p v-if="error" class="notice" role="alert">{{ error }}</p>

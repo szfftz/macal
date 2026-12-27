@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, reactive, ref, watch, watchEffect } from 'vue'
+import { computed, onBeforeUnmount, ref, watch, watchEffect } from 'vue'
 import { CATEGORIES, DATA_DATE, ITEMS, SET_DRINKS, SWEET_CARD } from './data/menu.js'
 import { PRESETS, couponActive, couponExpired } from './data/coupons.js'
 import { planToLines } from './lib/finder.js'
@@ -17,10 +17,9 @@ const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' }
 const available = ITEMS.filter((i) => isAvailable(i, today))
 const known = new Set(available.map((i) => i.id))
 
-const overrides = reactive(saved.overrides ?? {})
-const lines = ref((saved.lines ?? []).filter((l) => known.has(l.itemId)))
+const lines = ref((saved.lines ?? []).filter((l) => known.has(l.itemId) && (!l.drink || known.has(l.drink))))
 const opts = ref({ sweetCard: false, buyCard: false, onePlusOne: true, vip: false, bigger: true, split: false, ...saved.opts })
-const view = ref('menu')
+const view = ref(['menu', 'finder', 'coupons'].includes(saved.view) ? saved.view : 'menu')
 const sheet = ref(false)
 const wants = ref(Object.fromEntries(Object.entries(saved.wants ?? {}).filter(([id]) => id[0] === '*' || known.has(id))))
 const mine = saved.coupons ?? []
@@ -29,46 +28,50 @@ const coupons = ref([...PRESETS.map((p) => ({ ...p, on: mine.find((c) => c.id ==
 const clock = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Taipei', hour: '2-digit', minute: '2-digit' })
 const period = ref(clock >= '05:00' && clock < '10:30' ? 'morning' : 'day')
 const query = ref('')
-const editing = ref(false)
 const active = ref(null)
 
-watch([overrides, lines, opts, wants, coupons], () => {
+watch([lines, opts, wants, coupons, view], () => {
   try {
-    localStorage.setItem(STORE, JSON.stringify({ overrides, lines: lines.value, opts: opts.value, wants: wants.value, coupons: coupons.value }))
+    localStorage.setItem(STORE, JSON.stringify({ lines: lines.value, opts: opts.value, wants: wants.value, coupons: coupons.value, view: view.value }))
   } catch { /* 無痕模式等情況存不了，不影響試算 */ }
 }, { deep: true })
 
-const menu = computed(() => Object.fromEntries(ITEMS.map((i) => [i.id, { ...i, price: overrides[i.id] ?? i.price }])))
+const menu = Object.fromEntries(ITEMS.map((i) => [i.id, i]))
 const cardValid = sweetCardValid(today)
 const activeOpts = computed(() => ({ ...opts.value, sweetCard: opts.value.sweetCard && cardValid }))
 const activeCoupons = computed(() => coupons.value.filter((c) => couponActive(c, today)))
-const openItems = computed(() => available.map((i) => menu.value[i.id]))
-const result = computed(() => quote(lines.value, menu.value, activeOpts.value, activeCoupons.value))
-const suggestion = computed(() => suggestSet(lines.value, menu.value, activeOpts.value, SET_DRINKS, activeCoupons.value))
-const notices = computed(() => warnings(lines.value, menu.value))
+const result = computed(() => quote(lines.value, menu, activeOpts.value, activeCoupons.value))
+const suggestion = computed(() => suggestSet(lines.value, menu, activeOpts.value, SET_DRINKS, activeCoupons.value))
+const notices = computed(() => warnings(lines.value, menu))
 const count = computed(() => lines.value.reduce((s, l) => s + l.qty, 0))
 
 const sections = computed(() => {
   const q = query.value.trim().toLowerCase()
   const fits = (t) => !t || t === 'all' || t === period.value
-  return CATEGORIES.filter((c) => q || fits(c.period)).map((c) => ({
-    ...c,
-    items: available
-      .filter((i) => i.cat === c.id && (q ? i.name.toLowerCase().includes(q) : fits(i.time)))
-      .map((i) => menu.value[i.id]),
-  })).filter((c) => c.items.length)
+  const pickItems = (test) => available.filter(test)
+  return CATEGORIES.filter((c) => q || fits(c.period)).map((c) => {
+    if (c.id !== 'sweet')
+      return { ...c, groups: [{ id: c.id, items: pickItems((i) => i.cat === c.id && (q ? i.name.toLowerCase().includes(q) : fits(i.time))) }] }
+    if (q || !cardValid) return { ...c, groups: [] } // 搜尋時不重複列出
+    const zoneItems = (ids) => pickItems((i) => ids.includes(i.id) && fits(i.time))
+    return { ...c, groups: [
+      { id: 'sweet-a', title: '甜心卡A區', hint: '買一項', items: zoneItems(SWEET_CARD.a) },
+      { id: 'sweet-b', title: '甜心卡B區', hint: '免費送一項', items: zoneItems(SWEET_CARD.b) },
+    ] }
+  }).filter((c) => c.groups.some((g) => g.items.length))
 })
 
 const lineKey = (l) => JSON.stringify([l.itemId, l.tier, l.drink, l.largeFries, l.choices])
 function add(line, list = lines.value) {
   const key = lineKey(line)
   const found = list.find((l) => l.key === key)
-  const max = menu.value[line.itemId].max
+  const max = menu[line.itemId].max
   if (max && list.some((l) => l.itemId === line.itemId)) return
   if (found) found.qty += line.qty
   else list.push({ ...line, key })
 }
-function pick(item) {
+function pick(item, section) {
+  if (section === 'sweet') opts.value.sweetCard = true // 從甜心卡區點餐，代表要用卡
   if (item.set || item.choose) active.value = item
   else add({ itemId: item.id, qty: 1, tier: null, drink: null, largeFries: false, choices: null })
 }
@@ -82,21 +85,16 @@ function applySuggestion() {
   add({ ...set, choices: null }, list)
   lines.value = list
 }
-function setPrice(id, e) {
-  const v = Math.round(Number(e.target.value))
-  const base = ITEMS.find((i) => i.id === id).price
-  if (e.target.value === '' || !(v >= 0) || v === base) delete overrides[id]
-  else overrides[id] = v
-  e.target.value = menu.value[id].price
-}
-const resetPrices = () => Object.keys(overrides).forEach((k) => delete overrides[k])
 const ordered = computed(() => {
   const n = {}
   for (const l of lines.value) n[l.itemId] = (n[l.itemId] || 0) + l.qty
   return n
 })
 const removeLast = (id) => changeQty(lines.value.findLast((l) => l.itemId === id), -1)
-const zone = (id) => [SWEET_CARD.a.includes(id) && 'A', SWEET_CARD.b.includes(id) && 'B'].filter(Boolean)
+const zone = (id) => {
+  const z = [SWEET_CARD.a.includes(id) && 'A', SWEET_CARD.b.includes(id) && 'B'].filter(Boolean).join('/')
+  return z && `甜心卡${z}區`
+}
 function usePlan(plan) {
   const list = []
   for (const l of planToLines(plan)) add(l, list)
@@ -149,7 +147,6 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
         <button type="button" :aria-pressed="period === 'day'" @click="period = 'day'">10:30 後</button>
       </div>
       <input v-if="view === 'menu'" v-model="query" type="search" placeholder="搜尋餐點" aria-label="搜尋餐點">
-      <button v-if="view === 'menu'" type="button" class="plain" :aria-pressed="editing" @click="editing = !editing">{{ editing ? '完成' : '修改價格' }}</button>
     </div>
   </header></div>
 
@@ -159,35 +156,33 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
 
   <div v-if="view === 'menu'" class="layout">
     <main>
-      <p v-if="editing" class="edit-bar">
-        直接改成門市看到的單點價，套餐價會跟著變，只存在這個瀏覽器。
-        <button v-if="Object.keys(overrides).length" type="button" class="link" @click="resetPrices">全部還原</button>
-      </p>
       <p v-if="!sections.length" class="empty">找不到「{{ query }}」，換個關鍵字試試。</p>
       <section v-for="c in sections" :id="c.id" :key="c.id" class="cat">
         <h2>{{ c.name }}</h2>
+        <template v-for="g in c.groups" :key="g.id">
+        <h3 v-if="g.title" class="group-title">{{ g.title }}<span>{{ g.hint }}</span></h3>
         <div class="grid">
-          <div v-for="i in c.items" :key="i.id" class="item" :class="{ on: ordered[i.id] }">
+          <div v-for="i in g.items" :key="i.id" class="item" :class="{ on: ordered[i.id] }">
             <FoodArt :id="i.id" />
             <span class="name">
-              <button v-if="!editing" type="button" class="hit" @click="pick(i)">{{ i.name }}</button><template v-else>{{ i.name }}</template>
+              <button type="button" class="hit" @click="pick(i, c.id)">{{ i.name }}</button>
               <small v-if="i.note">{{ i.note }}</small>
               <small v-if="i.until">至 {{ i.until.slice(5).replace('-', '/') }}</small>
               <small v-if="i.unsure" class="unsure">{{ i.unsure }}</small>
             </span>
             <span class="meta">
-              <input v-if="editing" type="number" min="0" inputmode="numeric" :value="i.price" :aria-label="`${i.name}價格`" @change="setPrice(i.id, $event)">
-              <b v-else>${{ i.price }}</b>
-              <i v-for="z in zone(i.id)" :key="z" class="zone" :title="`甜心卡 ${z} 區`">{{ z }}</i>
+              <b>${{ i.price }}</b>
+              <i v-if="zone(i.id)" class="zone">{{ zone(i.id) }}</i>
             </span>
-            <span v-if="ordered[i.id] && !editing" class="count">
+            <span v-if="ordered[i.id]" class="count">
               <button type="button" :aria-label="`減少一份${i.name}`" @click="removeLast(i.id)">−</button><b>{{ ordered[i.id] }}</b>
             </span>
           </div>
         </div>
+        </template>
       </section>
       <footer class="about">
-        <p><i class="zone">A</i> <i class="zone">B</i> 是甜心卡的 A 區與 B 區。每次最多用 3 組，同一筆不能和 1+1 併用，試算會自動挑最省的配法。</p>
+        <p>甜心卡：買A區任一項，免費送B區任一項。每次最多用 3 組，同一筆不能和 1+1 併用，試算會自動挑最省的配法。</p>
         <p>價格整理於 {{ DATA_DATE }}，由多個公開網站交叉比對，並非官方價目表。實際售價、供應品項與優惠規則以門市為準，不含歡樂送與外送平台價格。</p>
       </footer>
     </main>
@@ -197,8 +192,8 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
     </aside>
   </div>
 
-  <FinderView v-else-if="view === 'finder'" v-model:opts="opts" v-model:wants="wants" :menu="menu" :items="openItems" :period="period" :coupons="activeCoupons" :card-valid="cardValid" :active-opts="activeOpts" @use="usePlan" @coupons="show('coupons')" />
-  <CouponView v-else v-model="coupons" :menu="menu" :items="openItems" :today="today" />
+  <FinderView v-else-if="view === 'finder'" v-model:opts="opts" v-model:wants="wants" :menu="menu" :items="available" :period="period" :coupons="activeCoupons" :card-valid="cardValid" :active-opts="activeOpts" @use="usePlan" @coupons="show('coupons')" />
+  <CouponView v-else v-model="coupons" :menu="menu" :items="available" :today="today" />
 
   <div v-if="sheet && view === 'menu'" class="scrim" @click="sheet = false" />
   <button v-if="count && view === 'menu' && !sheet" type="button" class="mobile-bar" @click="sheet = true"><span>{{ count }} 份</span><b>應付 ${{ result.total }}</b><span>看明細</span></button>

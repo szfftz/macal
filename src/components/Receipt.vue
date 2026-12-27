@@ -35,6 +35,7 @@ function detail(l, menu) {
       </li>
     </ul>
 
+    <p v-if="lines.length" class="hint">已自動存在這支裝置，下次打開還在。</p>
     <DealSwitches v-model="opts" :card-valid="cardValid" :coupon-count="couponCount" @coupons="emit('coupons')" />
 
     <p v-for="n in notices" :key="n" class="notice">{{ n }}</p>

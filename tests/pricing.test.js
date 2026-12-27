@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { ITEMS, SWEET_CARD, ONE_PLUS_ONE, SET_DRINKS, MORNING_DRINKS, CATEGORIES } from '../src/data/menu.js'
+import { CHOICES, artOfName, ITEMS, SWEET_CARD, ONE_PLUS_ONE, SET_DRINKS, MORNING_DRINKS, CATEGORIES } from '../src/data/menu.js'
 import { unitPrice, quote, bestDiscounts, suggestSet, warnings, isAvailable, sweetCardValid } from '../src/lib/pricing.js'
 import { hasArt, artFor } from '../src/lib/art.js'
 
@@ -102,4 +102,5 @@ test('每個品項都有插圖', () => {
     assert.ok(hasArt(i.id), i.id)
     assert.doesNotMatch(artFor(i.id), /NaN|undefined/, i.id)
   }
+  for (const name of Object.values(CHOICES).flat().flatMap((g) => g.options)) assert.ok(hasArt(artOfName(name)), name)
 })
