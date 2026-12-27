@@ -47,6 +47,9 @@ test('加肉片', () => {
 })
 
 test('兒童餐飲料加價', () => {
+  const kid = (id, drink) => unitPrice(L(id, 1, { choices: ['漢堡', '薯條（小）', drink] }), menu)
+  assert.deepEqual(['鮮乳', '可樂（小）', '雪碧（小）', '檸檬風味冰紅茶（小）', '無糖冰綠茶（小）', '柳丁汁'].map((d) => kid('happy', d)), [99, 99, 99, 99, 101, 134])
+  assert.equal(kid('happy-nobook', '鮮乳'), 89)
   const kids = (drink) => unitPrice(L('happy', 1, { choices: ['漢堡', '水果袋', drink] }), menu)
   assert.deepEqual(['鮮乳', '無糖冰綠茶（小）', '柳丁汁'].map(kids), [99, 101, 134])
 })

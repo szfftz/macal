@@ -109,7 +109,7 @@ export const ITEMS = [
   m('combo69', '1+1 星級組合', 69, 'combo', { time: 'day', choose: 'combo69' }),
 
   m('happy', '快樂兒童餐', 99, 'kids', { time: 'day', choose: 'kids', note: '含讀本' }),
-  m('happy-nobook', '兒童餐（不含讀本）', 79, 'kids', { time: 'day', choose: 'kids', note: '讀本售完時供應', unsure: '價格可能不同，以門市為準' }),
+  m('happy-nobook', '兒童餐（不含讀本）', 89, 'kids', { time: 'day', choose: 'kids', note: '讀本售完時供應', unsure: '價格可能不同，以門市為準' }),
 
   m('box-chicken', '原味麥脆雞腿分享盒', 453, 'share', { time: 'day', contents: '麥脆雞腿 6 塊＋大薯 2 包' }),
   m('box-chicken-s', '辣味麥脆雞腿分享盒', 453, 'share', { time: 'day', contents: '辣味麥脆雞腿 6 塊＋大薯 2 包' }),
@@ -223,7 +223,7 @@ export const CHOICES = {
   kids: [
     { label: '主餐', options: ['漢堡', '陽光鱈魚堡', '麥克雞塊（4 塊）'] },
     { label: '配餐', options: ['薯條（小）', '玉米杯', '水果袋'] },
-    { label: '飲料', options: ['鮮乳', '蘋果綜合果汁', '無糖冰紅茶（小）', '無糖冰綠茶（小）', '柳丁汁'] },
+    { label: '飲料', options: ['鮮乳', '蘋果綜合果汁', '可樂（小）', '可樂 Zero（小）', '雪碧（小）', '檸檬風味冰紅茶（小）', '無糖冰紅茶（小）', '無糖冰綠茶（小）', '柳丁汁'] },
   ],
   vip: [{ label: '選一項', options: ['蛋捲冰淇淋', '薯餅', '薯條（小）'] }],
 }
