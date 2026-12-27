@@ -18,7 +18,7 @@ const available = ITEMS.filter((i) => isAvailable(i, today))
 const known = new Set(available.map((i) => i.id))
 
 const lines = ref((saved.lines ?? []).filter((l) => known.has(l.itemId) && (!l.drink || known.has(l.drink))))
-const opts = ref({ sweetCard: false, buyCard: false, onePlusOne: true, vip: false, bigger: true, split: false, ...saved.opts })
+const opts = ref({ sweetCard: false, onePlusOne: true, vip: false, bigger: true, split: false, ...saved.opts })
 const view = ref(['menu', 'finder', 'coupons'].includes(saved.view) ? saved.view : 'menu')
 const sheet = ref(false)
 const wants = ref(Object.fromEntries(Object.entries(saved.wants ?? {}).filter(([id]) => id[0] === '*' || known.has(id))))
@@ -52,7 +52,7 @@ const sections = computed(() => {
   return CATEGORIES.filter((c) => q || fits(c.period)).map((c) => {
     if (c.id !== 'sweet')
       return { ...c, groups: [{ id: c.id, items: pickItems((i) => i.cat === c.id && (q ? i.name.toLowerCase().includes(q) : fits(i.time))) }] }
-    if (q || !cardValid) return { ...c, groups: [] } // 搜尋時不重複列出
+    if (q || !activeOpts.value.sweetCard) return { ...c, groups: [] } // 沒勾甜心卡不顯示；搜尋時不重複列出
     const zoneItems = (ids) => pickItems((i) => ids.includes(i.id) && fits(i.time))
     return { ...c, groups: [
       { id: 'sweet-a', title: '甜心卡A區', hint: '買一項', items: zoneItems(SWEET_CARD.a) },
@@ -70,8 +70,7 @@ function add(line, list = lines.value) {
   if (found) found.qty += line.qty
   else list.push({ ...line, key })
 }
-function pick(item, section) {
-  if (section === 'sweet') opts.value.sweetCard = true // 從甜心卡區點餐，代表要用卡
+function pick(item) {
   if (item.set || item.choose) active.value = item
   else add({ itemId: item.id, qty: 1, tier: null, drink: null, largeFries: false, choices: null })
 }
@@ -92,6 +91,7 @@ const ordered = computed(() => {
 })
 const removeLast = (id) => changeQty(lines.value.findLast((l) => l.itemId === id), -1)
 const zone = (id) => {
+  if (!activeOpts.value.sweetCard) return ''
   const z = [SWEET_CARD.a.includes(id) && 'A', SWEET_CARD.b.includes(id) && 'B'].filter(Boolean).join('/')
   return z && `甜心卡${z}區`
 }
@@ -128,6 +128,7 @@ function onScroll() {
   })
 }
 addEventListener('scroll', onScroll, { passive: true })
+watch(sections, onScroll, { flush: 'post' })
 watch(current, (id) => {
   const b = catBar.value?.querySelector(`[data-cat="${id}"]`)
   if (b) catBar.value.scrollTo({ left: b.offsetLeft - catBar.value.clientWidth / 2 + b.clientWidth / 2, behavior: 'smooth' })
@@ -156,6 +157,7 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
 
   <div v-if="view === 'menu'" class="layout">
     <main>
+      <label v-if="cardValid && !query" class="check card-switch"><input v-model="opts.sweetCard" type="checkbox"><FoodArt id="sweet-card" class="mini" /> 使用甜心卡（買A區送B區）</label>
       <p v-if="!sections.length" class="empty">找不到「{{ query }}」，換個關鍵字試試。</p>
       <section v-for="c in sections" :id="c.id" :key="c.id" class="cat">
         <h2>{{ c.name }}</h2>
@@ -165,7 +167,7 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
           <div v-for="i in g.items" :key="i.id" class="item" :class="{ on: ordered[i.id] }">
             <FoodArt :id="i.id" />
             <span class="name">
-              <button type="button" class="hit" @click="pick(i, c.id)">{{ i.name }}</button>
+              <button type="button" class="hit" @click="pick(i)">{{ i.name }}</button>
               <small v-if="i.note">{{ i.note }}</small>
               <small v-if="i.until">至 {{ i.until.slice(5).replace('-', '/') }}</small>
               <small v-if="i.unsure" class="unsure">{{ i.unsure }}</small>
@@ -182,7 +184,7 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
         </template>
       </section>
       <footer class="about">
-        <p>甜心卡：買A區任一項，免費送B區任一項。每次最多用 3 組，同一筆不能和 1+1 併用，試算會自動挑最省的配法。</p>
+        <p v-if="activeOpts.sweetCard">甜心卡：買A區任一項，免費送B區任一項。每次最多用 3 組，同一筆不能和 1+1 併用，試算會自動挑最省的配法。</p>
         <p>價格整理於 {{ DATA_DATE }}，由多個公開網站交叉比對，並非官方價目表。實際售價、供應品項與優惠規則以門市為準，不含歡樂送與外送平台價格。</p>
       </footer>
     </main>

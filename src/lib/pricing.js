@@ -15,6 +15,9 @@ export function tiersFor(item) {
   return item.tiers ? all.filter((t) => item.tiers.includes(t.id)) : all
 }
 
+/** 配餐裡的東西（不含主餐），給畫面顯示小圖 */
+export const sideItems = (tier, drink, largeFries) => [...(tier.fries && largeFries ? ['fries-l'] : tier.items), ...(tier.drink && drink ? [drink] : [])]
+
 export const drinkSurcharge = (drink) => Math.max(0, drink.price - SET_DRINK_CREDIT)
 
 /** 一行的單價。line = { itemId, qty, tier?, drink?, largeFries?, choices? } */
@@ -82,8 +85,7 @@ export function quote(lines, menu, opts = {}, coupons = []) {
   for (const l of lines) if (!l.tier) counts[l.itemId] = (counts[l.itemId] || 0) + l.qty
   const hasDaySet = lines.some((l) => DAY_TIERS.some((t) => t.id === l.tier))
   const deals = bestWithCoupons(counts, menu, opts, coupons, { subtotal, hasDaySet })
-  const cardFee = opts.sweetCard && opts.buyCard ? SWEET_CARD.price : 0
-  return { subtotal, ...deals, cardFee, total: subtotal - deals.saved + cardFee }
+  return { subtotal, ...deals, total: subtotal - deals.saved }
 }
 
 /** 單點主餐＋中／大薯＋飲料若改成經典配餐更便宜，回傳改法與省下金額 */

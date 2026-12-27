@@ -3,7 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { artOfName, CHOICES, LARGE_FRIES_UPGRADE, MORNING_DRINKS, SET_DRINKS } from '../data/menu.js'
 import FoodArt from './FoodArt.vue'
 import PickerSelect from './PickerSelect.vue'
-import { drinkSurcharge, tierOf, tiersFor, unitPrice } from '../lib/pricing.js'
+import { drinkSurcharge, sideItems, tierOf, tiersFor, unitPrice } from '../lib/pricing.js'
 
 const props = defineProps({ item: Object, menu: Object })
 const emit = defineEmits(['add', 'close'])
@@ -50,18 +50,18 @@ function submit() {
           <legend>單點或套餐</legend>
           <label class="option">
             <input v-model="form.tier" type="radio" name="tier" :value="null">
-            <span>單點</span><b>${{ item.price }}</b>
+            <span>單點<span class="minis"><FoodArt :id="item.id" class="mini" /></span></span><b>${{ item.price }}</b>
           </label>
           <label v-for="t in tiers" :key="t.id" class="option">
             <input v-model="form.tier" type="radio" name="tier" :value="t.id">
-            <span>{{ t.name }}<small>{{ t.contents }}</small></span><b>${{ item.price + t.surcharge }}</b>
+            <span>{{ t.name }}<small>{{ t.contents }}</small><span class="minis"><FoodArt v-for="id in sideItems(t, form.drink, form.largeFries && form.tier === t.id)" :id="id" :key="id" class="mini" /></span></span><b>${{ item.price + t.surcharge }}</b>
           </label>
         </fieldset>
 
         <PickerSelect v-if="tier?.drink" v-model="form.drink" label="套餐飲料" :groups="drinkGroups" />
         <label v-if="tier?.fries" class="check">
           <input v-model="form.largeFries" type="checkbox">
-          中薯換大薯 +${{ LARGE_FRIES_UPGRADE.price }}
+          <FoodArt id="fries-l" class="mini" /> 中薯換大薯 +${{ LARGE_FRIES_UPGRADE.price }}
         </label>
 
         <PickerSelect v-for="(g, i) in groups" :key="g.label" v-model="form.choices[i]" :label="g.label" :groups="choiceGroups(g)" />

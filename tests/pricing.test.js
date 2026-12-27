@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { CHOICES, artOfName, ITEMS, SWEET_CARD, ONE_PLUS_ONE, SET_DRINKS, MORNING_DRINKS, CATEGORIES } from '../src/data/menu.js'
 import { unitPrice, quote, bestDiscounts, suggestSet, warnings, isAvailable, sweetCardValid } from '../src/lib/pricing.js'
 import { hasArt, artFor } from '../src/lib/art.js'
+import { WILDCARDS } from '../src/lib/finder.js'
 
 const menu = Object.fromEntries(ITEMS.map((i) => [i.id, i]))
 const L = (itemId, qty = 1, extra = {}) => ({ key: itemId + JSON.stringify(extra), itemId, qty, ...extra })
@@ -30,7 +31,6 @@ test('甜心卡：送 B 區、同一件不能又買又送、一次最多三組',
   assert.equal(quote([L('americano')], menu, { sweetCard: true }).total, 50)
   assert.equal(quote([L('americano', 2)], menu, { sweetCard: true }).total, 50)
   assert.equal(quote([L('americano', 10)], menu, { sweetCard: true }).total, 350)
-  assert.equal(quote([L('fries-l'), L('americano')], menu, { sweetCard: true, buyCard: true }).total, 105)
 })
 
 test('套餐內的品項不參與甜心卡', () => {
@@ -102,5 +102,6 @@ test('每個品項都有插圖', () => {
     assert.ok(hasArt(i.id), i.id)
     assert.doesNotMatch(artFor(i.id), /NaN|undefined/, i.id)
   }
+  for (const x of WILDCARDS) assert.ok(hasArt(x.art), x.id)
   for (const name of Object.values(CHOICES).flat().flatMap((g) => g.options)) assert.ok(hasArt(artOfName(name)), name)
 })

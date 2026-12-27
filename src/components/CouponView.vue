@@ -1,7 +1,8 @@
 <script setup>
 import { computed, reactive, ref } from 'vue'
-import { COUPON_TYPES, couponTitle } from '../data/coupons.js'
+import { COUPON_TYPES, couponArts, couponTitle } from '../data/coupons.js'
 import { CATEGORIES } from '../data/menu.js'
+import FoodArt from './FoodArt.vue'
 import PickerSelect from './PickerSelect.vue'
 
 const props = defineProps({ menu: Object, items: Array, today: String })
@@ -45,6 +46,7 @@ const remove = (c) => { coupons.value = coupons.value.filter((x) => x !== c) }
               <span class="tag">{{ c.kind === 'survey' ? '問卷禮' : 'APP 券' }}</span> <b>{{ couponTitle(c, menu) }}</b>
               <small>{{ c.until ? `至 ${c.until}` : '未標示到期日' }}</small>
               <small v-if="c.note">{{ c.note }}</small>
+              <span class="minis"><FoodArt v-for="id in couponArts(c)" :id="id" :key="id" class="mini" /></span>
             </span>
           </label>
           <button v-if="c.id.startsWith('u')" type="button" class="link" :aria-label="`刪除 ${couponTitle(c, menu)}`" @click="remove(c)">刪除</button>

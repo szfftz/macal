@@ -3,12 +3,12 @@ import { drinkSurcharge, tiersFor } from './pricing.js'
 
 // 「都可以」的願望，彼此不重疊
 export const WILDCARDS = [
-  { id: '*burger', name: '漢堡都可以', period: 'day', match: (i) => ['beef', 'chicken', 'limited'].includes(i.cat) && /堡|麥香/.test(i.name) },
-  { id: '*morning', name: '早餐主餐都可以', period: 'morning', match: (i) => i.cat === 'breakfast' },
-  { id: '*fries', name: '薯條都可以', period: 'day', match: (i) => i.id.startsWith('fries-') },
-  { id: '*chicken', name: '雞塊炸雞都可以', period: 'day', match: (i) => /^(nug|wing|fried)/.test(i.id) },
-  { id: '*drink', name: '飲料咖啡都可以', period: 'all', match: (i) => ['drink', 'coffee'].includes(i.cat) },
-  { id: '*sweet', name: '甜點都可以', period: 'all', match: (i) => i.cat === 'dessert' },
+  { id: '*burger', art: 'bigmac', name: '漢堡都可以', period: 'day', match: (i) => ['beef', 'chicken', 'limited'].includes(i.cat) && /堡|麥香/.test(i.name) },
+  { id: '*morning', art: 'm-sausage-egg', name: '早餐主餐都可以', period: 'morning', match: (i) => i.cat === 'breakfast' },
+  { id: '*fries', art: 'fries-m', name: '薯條都可以', period: 'day', match: (i) => i.id.startsWith('fries-') },
+  { id: '*chicken', art: 'nug4', name: '雞塊炸雞都可以', period: 'day', match: (i) => /^(nug|wing|fried)/.test(i.id) },
+  { id: '*drink', art: 'cola-m', name: '飲料咖啡都可以', period: 'all', match: (i) => ['drink', 'coffee'].includes(i.cat) },
+  { id: '*sweet', art: 'cone-l', name: '甜點都可以', period: 'all', match: (i) => i.cat === 'dessert' },
 ]
 const wild = Object.fromEntries(WILDCARDS.map((w) => [w.id, w]))
 
@@ -47,7 +47,7 @@ export function findBest(wants, menu, opts, coupons, { period, isOpen = () => tr
         const isDay = DAY_TIERS.includes(t)
         const drinks = !t.drink ? [null] : slot(isDay ? SET_DRINKS : MORNING_DRINKS, needs, 'min')
         if (t.drink && !drinks.includes('cola-m')) drinks.push('cola-m')
-        const fixed = { B: ['side-salad'], C: ['fried1'], MA: ['nug4'], D: ['oreo', 'fries-s'], E: ['nug6', 'fries-s'], MB: ['hash'], MC: ['americano'] }[t.id] ?? []
+        const fixed = t.fries ? [] : t.items
         for (const drink of drinks)
           for (const large of t.fries ? [false, true] : [false]) {
             const gives = [main, ...fixed, ...(t.fries ? [large ? 'fries-l' : 'fries-m'] : []), ...(drink ? [drink] : [])]
@@ -121,10 +121,10 @@ export function findBest(wants, menu, opts, coupons, { period, isOpen = () => tr
   const total = Object.values(wants).reduce((s, n) => s + n, 0)
   if (!total) return null
   let best = null
-  const consider = (r, extra = [], fee = 0) => {
+  const consider = (r, extra = []) => {
     if (!r) return
     const steps = [...unroll(r), ...extra]
-    const cand = { cost: r.cost + fee + extra.reduce((s, b) => s + b.cost, 0), value: r.value + extra.reduce((s, b) => s + price(b.gives[0]), 0), steps, cardFee: fee }
+    const cand = { cost: r.cost + extra.reduce((s, b) => s + b.cost, 0), value: r.value + extra.reduce((s, b) => s + price(b.gives[0]), 0), steps }
     if (better(cand, best)) best = cand
   }
   const minus = (id) => { const n = hit(id, wants); return n ? { ...wants, [n]: wants[n] - 1 } : null }
@@ -137,7 +137,7 @@ export function findBest(wants, menu, opts, coupons, { period, isOpen = () => tr
     const alone = !opts.split && extra.length
     consider(run(w, alone ? { comboOn: false, couponOn: false } : {}), extra)
     if (opts.sweetCard && !alone)
-      consider(run(w, opts.split ? { sweetOn: true } : { sweetOn: true, comboOn: false, couponOn: false }), extra, opts.buyCard ? SWEET_CARD.price : 0)
+      consider(run(w, opts.split ? { sweetOn: true } : { sweetOn: true, comboOn: false, couponOn: false }), extra)
   }
   // 滿額券：扣掉贈品後本來就會達標才算
   for (const c of coupons.filter((x) => x.type === 'spend'))

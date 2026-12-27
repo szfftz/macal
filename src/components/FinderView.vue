@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { CATEGORIES } from '../data/menu.js'
+import { artOfName, CATEGORIES } from '../data/menu.js'
 import { couponTitle } from '../data/coupons.js'
 import { MAX_WANTS, WILDCARDS, periodOf } from '../lib/finder.js'
 import { tierOf } from '../lib/pricing.js'
@@ -26,6 +26,7 @@ const groups = computed(() => {
   })).filter((c) => c.items.length)
 })
 const nameOf = (id) => WILDCARDS.find((w) => w.id === id)?.name ?? props.menu[id].name
+const artOf = (id) => WILDCARDS.find((w) => w.id === id)?.art ?? id
 const total = computed(() => Object.values(wants.value).reduce((s, n) => s + n, 0))
 const full = computed(() => total.value >= MAX_WANTS)
 function change(id, d) {
@@ -101,9 +102,10 @@ const showAnswer = () => document.getElementById('answer').scrollIntoView({
     <aside class="panel">
       <section class="receipt" aria-label="最省買法">
         <header><h2>想吃的</h2><button v-if="total" type="button" class="link" @click="wants = {}">清空</button></header>
-        <p v-if="!total" class="empty">先選想吃的，最省的買法會出現在這裡。</p>
+        <p v-if="!total" class="empty"><FoodArt id="piggy" />先選想吃的，最省的買法會出現在這裡。</p>
         <ul v-else class="lines two">
           <li v-for="(q, id) in wants" :key="id">
+            <FoodArt :id="artOf(id)" />
             <div class="what">{{ nameOf(id) }}</div>
             <div class="stepper small">
               <button type="button" :aria-label="`減少 ${nameOf(id)}`" @click="change(id, -1)">−</button><output>{{ q }}</output>
@@ -118,10 +120,9 @@ const showAnswer = () => document.getElementById('answer').scrollIntoView({
           <template v-else-if="plan && total">
             <h3>最省這樣買</h3>
             <ol class="steps">
-              <li v-for="(s, i) in steps" :key="i"><span class="tag">{{ s.tag }}</span><div>{{ s.title }}<small v-if="s.sub">{{ s.sub }}</small></div><span class="num">${{ s.cost }}</span></li>
-              <li v-if="plan.cardFee"><span class="tag">甜心卡</span><div>買一張卡</div><span class="num">${{ plan.cardFee }}</span></li>
+              <li v-for="(s, i) in steps" :key="i"><div><span class="tag">{{ s.tag }}</span> {{ s.title }}<small v-if="s.sub">{{ s.sub }}</small><span class="minis"><FoodArt v-for="(id, j) in s.gives" :id="id" :key="j" class="mini" /></span></div><span class="num">${{ s.cost }}</span></li>
             </ol>
-            <p v-if="plan.surplus.length" class="hint">還會多拿到：{{ plan.surplus.join('、') }}</p>
+            <p v-if="plan.surplus.length" class="hint">還會多拿到：{{ plan.surplus.join('、') }}<span class="minis"><FoodArt v-for="(n, i) in plan.surplus" :id="artOfName(n)" :key="i" class="mini" /></span></p>
             <dl class="sum">
               <div><dt>全部單點</dt><dd>${{ plan.singles }}</dd></div>
               <div v-if="plan.singles > plan.cost" class="off"><dt>省下</dt><dd>${{ plan.singles - plan.cost }}</dd></div>

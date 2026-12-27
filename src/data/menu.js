@@ -23,17 +23,17 @@ export const CATEGORIES = [
 
 // 超值全餐：主餐單點價 + surcharge
 export const DAY_TIERS = [
-  { id: 'A', name: '經典配餐', surcharge: 70, contents: '中薯＋飲料', fries: true, drink: true },
-  { id: 'B', name: '清爽配餐', surcharge: 75, contents: '四季沙拉＋飲料', drink: true },
-  { id: 'C', name: '勁脆配餐', surcharge: 89, contents: '麥脆雞腿 1 塊＋飲料', drink: true },
-  { id: 'D', name: '炫冰配餐', surcharge: 104, contents: 'OREO 冰炫風＋小薯＋飲料', drink: true },
-  { id: 'E', name: '豪吃配餐', surcharge: 104, contents: '6 塊雞塊＋小薯＋飲料', drink: true },
+  { id: 'A', name: '經典配餐', surcharge: 70, contents: '中薯＋飲料', items: ['fries-m'], fries: true, drink: true },
+  { id: 'B', name: '清爽配餐', surcharge: 75, contents: '四季沙拉＋飲料', items: ['side-salad'], drink: true },
+  { id: 'C', name: '勁脆配餐', surcharge: 89, contents: '麥脆雞腿 1 塊＋飲料', items: ['fried1'], drink: true },
+  { id: 'D', name: '炫冰配餐', surcharge: 104, contents: 'OREO 冰炫風＋小薯＋飲料', items: ['oreo', 'fries-s'], drink: true },
+  { id: 'E', name: '豪吃配餐', surcharge: 104, contents: '6 塊雞塊＋小薯＋飲料', items: ['nug6', 'fries-s'], drink: true },
 ]
 export const MORNING_TIERS = [
-  { id: 'MA', name: '雞塊配餐', surcharge: 65, contents: '4 塊雞塊＋飲料', drink: true },
-  { id: 'MB', name: '薯餅配餐', surcharge: 45, contents: '薯餅＋飲料', drink: true },
-  { id: 'MC', name: '美式咖啡配餐', surcharge: 35, contents: '美式咖啡' },
-  { id: 'MD', name: '指定飲料配餐', surcharge: 25, contents: '飲料', drink: true },
+  { id: 'MA', name: '雞塊配餐', surcharge: 65, contents: '4 塊雞塊＋飲料', items: ['nug4'], drink: true },
+  { id: 'MB', name: '薯餅配餐', surcharge: 45, contents: '薯餅＋飲料', items: ['hash'], drink: true },
+  { id: 'MC', name: '美式咖啡配餐', surcharge: 35, contents: '美式咖啡', items: ['americano'] },
+  { id: 'MD', name: '指定飲料配餐', surcharge: 25, contents: '飲料', items: [], drink: true },
 ]
 export const SET_DRINK_CREDIT = 38 // 套餐內含飲料的額度，超過補差價、不足不退
 export const LARGE_FRIES_UPGRADE = { price: 16 } // 只有經典配餐的中薯能升級
@@ -184,7 +184,6 @@ export const ONE_PLUS_ONE = {
 
 // 甜心卡：買 A 區任一項，送 B 區任一項
 export const SWEET_CARD = {
-  price: 39,
   from: '2026-03-18',
   until: '2027-03-31',
   maxPerOrder: 3,

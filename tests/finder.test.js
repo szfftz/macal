@@ -5,7 +5,7 @@ import { quote } from '../src/lib/pricing.js'
 import { findBest, planToLines } from '../src/lib/finder.js'
 
 const menu = Object.fromEntries(ITEMS.map((i) => [i.id, i]))
-const base = { onePlusOne: true, sweetCard: false, buyCard: false, vip: false, split: false, bigger: true }
+const base = { onePlusOne: true, sweetCard: false, vip: false, split: false, bigger: true }
 const find = (wants, o = {}, coupons = [], x = {}) => findBest(wants, menu, { ...base, ...o }, coupons, { period: 'day', ...x })
 const C = {
   bogo: { type: 'bogo', buy: 'fries-l' }, survey: { type: 'buyget', buy: 'fish', get: ['fries-s', 'cone', 'hash'] },
@@ -21,7 +21,6 @@ test('麥香雞＋小可樂 → 1+1', () => assert.equal(find({ mcchicken: 1, 'c
 test('甜心卡：買便宜的 A 送想喝的', () => {
   const r = find({ americano: 1 }, { sweetCard: true })
   assert.equal(r.cost, 38); assert.equal(r.surplus.length, 1)
-  assert.equal(find({ americano: 1 }, { sweetCard: true, buyCard: true }).cost, 50)
 })
 test('問卷禮與 APP 券', () => {
   assert.equal(find({ fish: 1, cone: 1 }, {}, [C.survey]).cost, 52)

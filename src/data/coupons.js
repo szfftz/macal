@@ -19,5 +19,6 @@ export function couponTitle(c, menu) {
     setget: () => `買超值全餐，送${get}`, spend: () => `滿 $${c.min}，送${get}`,
   }[c.type]()
 }
+export const couponArts = (c) => [c.buy, ...(c.get ?? [])].filter(Boolean)
 export const couponExpired = (c, today) => !!c.until && c.until < today
 export const couponActive = (c, today) => c.on && !couponExpired(c, today)
