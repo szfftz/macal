@@ -8,11 +8,10 @@ import DealSwitches from './DealSwitches.vue'
 import FoodArt from './FoodArt.vue'
 import QtyButtons from './QtyButtons.vue'
 
-const props = defineProps({ menu: Object, items: Array, period: String, coupons: Array, activeOpts: Object })
+const props = defineProps({ menu: Object, items: Array, period: String, query: String, coupons: Array, activeOpts: Object })
 const opts = defineModel('opts', { type: Object })
 const wants = defineModel('wants', { type: Object })
 const emit = defineEmits(['use'])
-const query = ref('')
 const plan = ref(null)
 const busy = ref(false)
 const failed = ref(false)
@@ -20,7 +19,7 @@ const failed = ref(false)
 const fits = (p) => !p || p === 'all' || p === props.period
 const wildcards = computed(() => WILDCARDS.filter((w) => fits(w.period)))
 const groups = computed(() => {
-  const q = query.value.trim().toLowerCase()
+  const q = props.query.trim().toLowerCase()
   return CATEGORIES.map((c) => ({
     ...c,
     items: props.items.filter((i) => i.cat === c.id && !i.choose && !['addon', 'share'].includes(i.cat) && fits(periodOf(i)) && (!q || i.name.toLowerCase().includes(q))),
@@ -81,6 +80,7 @@ const showAnswer = () => document.getElementById('answer').scrollIntoView({
 <template>
   <div class="layout finder">
     <main>
+      <template v-if="!query">
       <h2>我想吃什麼</h2>
       <p class="hint">點選想吃的，沒有特別指定就選「都可以」。最多 {{ MAX_WANTS }} 樣。</p>
       <div class="chips">
@@ -89,7 +89,7 @@ const showAnswer = () => document.getElementById('answer').scrollIntoView({
           <QtyButtons :n="wants[w.id]" :name="w.name" :full="full" @minus="change(w.id, -1)" @plus="change(w.id, 1)" />
         </div>
       </div>
-      <input v-model="query" type="search" class="wide" placeholder="搜尋指定餐點" aria-label="搜尋指定餐點">
+      </template>
       <p v-if="!groups.length" class="empty">找不到「{{ query }}」，換個關鍵字試試。</p>
       <details v-for="(g, i) in groups" :key="g.id + !!query" :open="!!query || i === 0">
         <summary>{{ g.name }}</summary>

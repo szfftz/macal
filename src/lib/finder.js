@@ -58,6 +58,9 @@ export function findBest(wants, menu, opts, coupons, { period, isOpen = () => tr
       }
   }
 
+  // 套餐只和還缺什麼有關，和用過哪些券無關，算過就記住
+  const setCache = new Map()
+
   function* bundles(needs, st) {
     for (const i of items) if (hit(i.id, needs)) yield { kind: 'single', gives: [i.id], cost: i.price }
     // 只用到一樣東西的套餐一定比單點貴，不必往下算
@@ -68,8 +71,13 @@ export function findBest(wants, menu, opts, coupons, { period, isOpen = () => tr
       for (const x of b.gives) { const h = hit(x, left); if (h) { left[h]--; n++ } }
       return n > 1
     }
-    const allSets = [...sets(needs)]
-    yield* allSets.filter(useful)
+    let cached = setCache.get(st.key)
+    if (!cached) {
+      const all = [...sets(needs)]
+      setCache.set(st.key, cached = { all, useful: all.filter(useful) })
+    }
+    const allSets = cached.all
+    yield* cached.useful
     if (st.comboOn && period === 'day')
       for (const t of ONE_PLUS_ONE.tiers)
         for (const a of slot(t.reds, needs, 'max')) for (const b of slot(ONE_PLUS_ONE.whites, needs, 'max')) yield { kind: 'combo', gives: [a, b], cost: t.price }
@@ -100,10 +108,11 @@ export function findBest(wants, menu, opts, coupons, { period, isOpen = () => tr
     const go = (needs, sweet, used) => {
       const keys = Object.keys(needs).filter((k) => needs[k] > 0).sort((a, b) => !!wild[a] - !!wild[b] || (a < b ? -1 : 1))
       if (!keys.length) return { cost: 0, value: 0, steps: null }
-      const id = keys.map((k) => k + needs[k]).join() + '|' + sweet + '|' + used
+      const key = keys.map((k) => k + needs[k]).join()
+      const id = key + '|' + sweet + '|' + used
       if (memo.has(id)) return memo.get(id)
       let best = null
-      for (const b of bundles(needs, { sweetOn, comboOn, couponOn, sweet, used })) {
+      for (const b of bundles(needs, { sweetOn, comboOn, couponOn, sweet, used, key })) {
         const next = { ...needs }
         let first = false
         for (const x of b.gives) { const n = hit(x, next); if (n) { next[n]--; if (n === keys[0]) first = true } }

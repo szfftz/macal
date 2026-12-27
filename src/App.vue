@@ -115,6 +115,7 @@ function usePlan(plan) {
 }
 function show(v) {
   view.value = v
+  query.value = ''
   sheet.value = false
   window.scrollTo(0, 0)
 }
@@ -156,20 +157,20 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
 
 <template>
   <div class="band"><header class="top">
-    <div class="brand"><h1>macal</h1><p>台灣麥當勞門市價試算．非官方</p></div>
+    <div class="brand"><h1>macal</h1><p>非官方麥當勞門市價試算</p></div>
     <nav class="views" aria-label="功能">
       <button v-for="(n, k) in { menu: '菜單試算', finder: '幫我找最省' }" :key="k" type="button" :aria-current="view === k ? 'page' : null" @click="show(k)">{{ n }}</button>
     </nav>
-    <div class="tools">
-      <div class="segment" role="group" aria-label="供應時段">
-        <button type="button" :aria-pressed="period === 'morning'" @click="period = 'morning'">早餐</button>
-        <button type="button" :aria-pressed="period === 'day'" @click="period = 'day'">10:30 後</button>
-      </div>
-      <input v-if="view === 'menu'" v-model="query" type="search" placeholder="搜尋餐點" aria-label="搜尋餐點">
+    <div class="segment" role="group" aria-label="供應時段">
+      <button type="button" :aria-pressed="period === 'morning'" @click="period = 'morning'">早餐</button>
+      <button type="button" :aria-pressed="period === 'day'" @click="period = 'day'">10:30 後</button>
     </div>
   </header></div>
 
   <MyDeals v-model:opts="opts" v-model:coupons="coupons" :menu="menu" :card-valid="cardValid" :hints="view === 'menu' ? hints : []" @add="(id) => addOne(menu[id])" />
+  <div class="tools">
+    <input v-model="query" type="search" placeholder="搜尋餐點" aria-label="搜尋餐點">
+  </div>
 
   <nav v-if="view === 'menu'" ref="catBar" class="cats" aria-label="菜單分類">
     <button v-for="(c, i) in sections" :key="c.id" type="button" :data-cat="c.id" :aria-current="(current ? current === c.id : i === 0) ? 'true' : null" @click="goTo(c.id)">{{ c.name }}</button>
@@ -213,7 +214,7 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
     </aside>
   </div>
 
-  <FinderView v-else v-model:opts="opts" v-model:wants="wants" :menu="menu" :items="available" :period="period" :coupons="activeCoupons" :active-opts="activeOpts" @use="usePlan" />
+  <FinderView v-else v-model:opts="opts" v-model:wants="wants" :menu="menu" :items="available" :period="period" :query="query" :coupons="activeCoupons" :active-opts="activeOpts" @use="usePlan" />
 
   <div v-if="sheet && view === 'menu'" class="scrim" @click="sheet = false" />
   <button v-if="count && view === 'menu' && !sheet" type="button" class="mobile-bar" @click="sheet = true"><span>{{ count }} 份</span><b>應付 ${{ result.total }}</b><span>{{ hints.some((h) => h.state === 'add') ? '可加免費餐點' : '看明細' }}</span></button>

@@ -1,6 +1,6 @@
 # macal 維護指南（給 LLM）
 
-台灣麥當勞門市價格試算，Vue 3 + Vite，純前端。網站：https://szfftz.github.io/macal/
+主標「macal」，副標「非官方麥當勞門市價試算」，Vue 3 + Vite，純前端。網站：https://szfftz.github.io/macal/
 
 ## 更新優惠券（最常做的事）
 
