@@ -117,6 +117,10 @@ test('供應期限與提醒', () => {
   assert.equal(sweetCardValid('2027-04-01'), false)
   assert.equal(warnings([L('hash'), L('fries-s')], menu).length, 1)
   assert.equal(warnings([L('add-ball')], menu).length, 1)
+  for (const l of [L('bigmac', 1, { tier: 'A', drink: 'cola-m' }), L('box-nug20'), L('happy')]) {
+    assert.equal(warnings([l, L('add-ball')], menu).length, 0)
+    assert.equal(warnings([l, L('add-ball', 2)], menu).length, 1)
+  }
 })
 
 test('每個品項都有插圖', () => {
