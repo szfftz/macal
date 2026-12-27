@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { ITEMS } from '../src/data/menu.js'
 import { PRESETS } from '../src/data/coupons.js'
 import { quote, tiersFor } from '../src/lib/pricing.js'
-import { guideSteps, spoken, splitBills } from '../src/lib/guide.js'
+import { comparePay, guideSteps, spoken, splitBills } from '../src/lib/guide.js'
 
 const menu = Object.fromEntries(ITEMS.map((i) => [i.id, i]))
 const L = (itemId, qty = 1, extra = {}) => ({ itemId, qty, tier: null, drink: null, largeFries: false, choices: null, ...extra })
@@ -55,6 +55,10 @@ test('隨機：餐點不漏不重複，每筆金額正確且加起來等於應�
     const coupons = PRESETS.filter(() => rnd(2))
     const total = quote(lines, menu, opts, coupons).total
     const bills = plan(lines, opts, coupons)
+    // 分開比較便宜就一定會提醒，省的金額也要對
+    const { one, many, offer } = comparePay(lines, menu, opts, coupons)
+    assert.ok(many.total <= one.total)
+    assert.equal(offer?.saved ?? 0, one.total - many.total)
     split += bills.length > 1
     assert.equal(bills.reduce((s, b) => s + b.total, 0), total)
     assert.deepEqual(bills.flatMap((b) => b.items.map((l) => l.itemId + l.tier)).sort(), lines.flatMap((l) => Array(l.qty).fill(l.itemId + l.tier)).sort())
@@ -73,4 +77,13 @@ test('照著點餐：其他餐點一樣一步，數量合併', () => {
   const rest = (place) => guideSteps(b, menu, { place }).slice(1, -1)
   assert.deepEqual(rest('counter').map((s) => s.say), ['我要一份大麥克經典配餐，飲料中杯可樂。', '再兩份蘋果派。', '再一份OREO 冰炫風。'])
   assert.deepEqual(rest('kiosk').map((s) => s.do), ['點一份大麥克經典配餐，飲料中杯可樂', '點兩份蘋果派', '點一份OREO 冰炫風'])
+})
+
+test('分開結帳：比較便宜才提醒', () => {
+  const both = { onePlusOne: true, sweetCard: true }
+  const lines = [L('mcchicken'), L('cola-s'), L('fries-l'), L('americano')]
+  const { one, offer } = comparePay(lines, menu, both, [])
+  assert.equal(one.total, 147); assert.deepEqual(offer, { bills: 2, saved: 31 })
+  assert.equal(comparePay(lines, menu, { onePlusOne: true }, []).offer, null)
+  assert.equal(comparePay([], menu, both, []).offer, null)
 })

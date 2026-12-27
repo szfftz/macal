@@ -7,8 +7,9 @@ import CouponStatus from './CouponStatus.vue'
 import DealSwitches from './DealSwitches.vue'
 import FoodArt from './FoodArt.vue'
 import QtyButtons from './QtyButtons.vue'
+import SplitOffer from './SplitOffer.vue'
 
-defineProps({ lines: Array, menu: Object, result: Object, suggestion: Object, notices: Array, hints: Array, coupons: Array })
+defineProps({ lines: Array, menu: Object, result: Object, suggestion: Object, notices: Array, hints: Array, coupons: Array, split: Boolean, offer: Object })
 const opts = defineModel('opts', { type: Object })
 const emit = defineEmits(['qty', 'clear', 'apply', 'add', 'edit', 'guide'])
 
@@ -54,7 +55,7 @@ function detail(l, menu) {
       <button type="button" @click="emit('apply')">套用</button>
     </div>
 
-    <BillSplit :lines="lines" :menu="menu" :result="result" :split="opts.split" />
+    <BillSplit :lines="lines" :menu="menu" :result="result" :split="split" />
     <div class="pay">
     <dl class="sum" aria-live="polite">
       <div><dt>原價</dt><dd>${{ result.subtotal }}</dd></div>
@@ -69,6 +70,7 @@ function detail(l, menu) {
       </div>
       <div class="total"><dt>應付</dt><dd>${{ result.total }}</dd></div>
     </dl>
+    <SplitOffer :offer="offer" :applied="split" @change="opts.split = $event" />
     <button v-if="lines.length" type="button" class="primary block" @click="emit('guide')">照著點餐</button>
     </div>
   </section>

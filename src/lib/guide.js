@@ -1,5 +1,5 @@
 import { DAY_TIERS, MORNING_TIERS, pattyOf } from '../data/menu.js'
-import { tierOf, unitPrice } from './pricing.js'
+import { quote, tierOf, unitPrice } from './pricing.js'
 
 const NUM = ['', '一', '兩', '三', '四', '五', '六', '七', '八', '九', '十']
 const num = (n) => NUM[n] ?? String(n)
@@ -20,7 +20,7 @@ const isSet = (type) => (l) => (type === 'setget' ? DAY_TIERS : MORNING_TIERS).s
 
 /**
  * 把這一餐拆成實際要結幾次帳。
- * 沒勾分開結帳就是一筆；有勾時，甜心卡、每張券、VIP 卡各自一筆，其餘餐點放在主要那筆。
+ * 不分開就是一筆；分開時，甜心卡、每張券、VIP 卡各自一筆，其餘餐點放在主要那筆。
  */
 export function splitBills(lines, menu, result, split) {
   const pool = lines.flatMap((l) => Array.from({ length: l.qty }, () => ({ ...l, qty: 1 })))
@@ -60,6 +60,15 @@ export function splitBills(lines, menu, result, split) {
     const tags = [b.vip && 'VIP 卡', b.coupon && (b.coupon.coupon.kind === 'survey' ? '問卷禮' : 'APP 券'), b.combos.length && '1+1', b.sweet.length && '甜心卡'].filter(Boolean)
     return { ...b, items, tags, total: items.reduce((s, l) => s + unitPrice(l, menu), 0) - all.reduce((s, x) => s + x.saved, 0) }
   })
+}
+
+/** 一筆結帳與分開結帳各算一次。分開真的比較便宜才有 offer = { bills: 筆數, saved: 多省多少 } */
+export function comparePay(lines, menu, opts, coupons) {
+  const one = quote(lines, menu, { ...opts, split: false }, coupons)
+  const many = quote(lines, menu, { ...opts, split: true }, coupons)
+  const saved = one.total - many.total
+  const bills = saved > 0 ? splitBills(lines, menu, many, true).length : 1
+  return { one, many, offer: bills > 1 ? { bills, saved } : null }
 }
 
 /** 這一筆有哪些餐點（菜單上的名稱），一樣的合併 */

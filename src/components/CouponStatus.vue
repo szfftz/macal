@@ -21,7 +21,7 @@ const rows = computed(() => props.hints.filter((h) => props.used || h.state !== 
       <span v-else-if="h.state === 'add'" class="gifts">
         <button v-for="id in h.items" :key="id" type="button" @click="$emit('add', id)">＋ {{ menu[id].name }} 免費</button>
       </span>
-      <small v-else-if="h.state === 'limit'">要分開結帳才能一起用</small>
+      <small v-else-if="h.state === 'limit'">同一筆結帳用不到</small>
       <small v-else>還沒點{{ h.need }}</small>
       </div>
     </li>

@@ -214,6 +214,9 @@ export function findBest(wants, menu, opts, coupons, { period, isOpen = () => tr
   return { ...best, singles, surplus, approx }
 }
 
+/** 有兩種以上的優惠，分開結帳才可能更便宜 */
+export const canSplit = (opts, coupons) => !!opts.sweetCard + !!opts.onePlusOne + !!opts.vip + coupons.length > 1
+
 /** 想吃的清單裡，這個時段買得到的（早晚都賣的換成目前時段那份） */
 export function wantsNow(wants, menu, period) {
   const out = {}

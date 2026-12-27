@@ -181,7 +181,7 @@ details[open] > summary::after { transform: rotate(-135deg); }
 .pick .hit { grid-column: 2 / 4; } .pick .num { text-align: left; }
 .steps { list-style: none; padding: 0; margin: 8px 0; }
 .steps li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); align-items: start; } .steps li:last-child { border-bottom: 0; }
-#answer .sum { margin-top: 12px; }
+#answer .sum { margin-top: 12px; } #answer .suggest { margin: 14px 0; } .pay .suggest { margin: 10px 0 0; }
 #answer.busy { opacity: .55; }
 
 .mine { max-width: 1560px; margin: auto; padding: 16px 24px 12px; }

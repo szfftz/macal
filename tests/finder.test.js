@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { ITEMS } from '../src/data/menu.js'
 import { couponHints, quote } from '../src/lib/pricing.js'
-import { WILDCARDS, findBest, planToLines, wantsNow } from '../src/lib/finder.js'
+import { WILDCARDS, canSplit, findBest, planToLines, wantsNow } from '../src/lib/finder.js'
 
 const menu = Object.fromEntries(ITEMS.map((i) => [i.id, i]))
 const base = { onePlusOne: true, sweetCard: false, vip: false, split: false, bigger: true }
@@ -161,4 +161,14 @@ test('每一樣單獨選都算得出來', () => {
       const now = wantsNow({ [id]: 1 }, menu, period)
       if (Object.keys(now).length) assert.ok(findBest(now, menu, base, [], { period }), `${period} ${id}`)
     }
+})
+
+test('只有一種優惠時，分開結帳不會更便宜', () => {
+  const w = { mcchicken: 2, 'fries-m': 1, 'cola-m': 1, cone: 1, americano: 1 }
+  for (const [o, cs] of [[{ onePlusOne: true }, []], [{ sweetCard: true }, []], [{ vip: true }, []], [{}, [C.setdrink]], [{}, []]]) {
+    const opts = { onePlusOne: false, ...o }
+    assert.equal(canSplit(opts, cs), false)
+    assert.equal(find(w, { ...opts, split: true }, cs).cost, find(w, opts, cs).cost)
+  }
+  assert.ok(canSplit({ onePlusOne: true, sweetCard: true }, []))
 })

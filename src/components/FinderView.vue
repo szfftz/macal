@@ -4,19 +4,32 @@ import { artOfName, CATEGORIES } from '../data/menu.js'
 import { couponTitle } from '../data/coupons.js'
 import { WILDCARDS, planToLines, wantsNow } from '../lib/finder.js'
 import FinderWorker from '../lib/finder.worker.js?worker&inline' // 包進主檔，網站更新後開著的舊畫面才不會找不到
+import { splitBills } from '../lib/guide.js'
 import { periodOf, quote, tierOf } from '../lib/pricing.js'
 import BillSplit from './BillSplit.vue'
 import DealSwitches from './DealSwitches.vue'
 import FoodArt from './FoodArt.vue'
 import QtyButtons from './QtyButtons.vue'
 import SiteCredit from './SiteCredit.vue'
+import SplitOffer from './SplitOffer.vue'
 
 const props = defineProps({ menu: Object, items: Array, period: String, query: String, coupons: Array, activeOpts: Object })
 const opts = defineModel('opts', { type: Object })
 const wants = defineModel('wants', { type: Object })
 const emit = defineEmits(['use', 'clear'])
 const sheet = defineModel('sheet', { type: Boolean })
-const plan = ref(null)
+const found = ref({ one: null, many: null }) // 一筆結帳、分開結帳各自最省的買法
+// 換成點餐單後的樣子，用來列出怎麼分開結帳
+const cart = computed(() => {
+  const { one, many } = found.value
+  if (!one || !many || many.cost >= one.cost) return null
+  const lines = planToLines(many)
+  const result = quote(lines, props.menu, { ...props.activeOpts, split: true }, props.coupons)
+  const bills = splitBills(lines, props.menu, result, true).length
+  return bills > 1 ? { lines, result, offer: { bills, saved: one.cost - many.cost } } : null
+})
+const split = computed(() => opts.value.split && !!cart.value)
+const plan = computed(() => (split.value ? found.value.many : found.value.one))
 const busy = ref(false)
 const failed = ref(false)
 
@@ -46,24 +59,41 @@ function change(id, d) {
 let worker = null
 let job = 0
 let timer = null
+let working = false // 分開結帳的那次可能還在背後算
 function stop() { worker?.terminate(); worker = null }
 function search() {
   clearTimeout(timer)
-  if (busy.value) stop() // 前一次還沒算完就不用算了
+  if (working) stop() // 前一次還沒算完就不用算了
   failed.value = false
   const id = ++job
-  if (!total.value) { plan.value = null; busy.value = false; return }
+  working = false
+  if (!total.value) { found.value = { one: null, many: null }; busy.value = false; return }
   busy.value = true
   timer = setTimeout(() => {
+    working = true
+    let one = null
     if (!worker) {
       worker = new FinderWorker()
-      worker.onmessage = ({ data }) => { if (data.id === job) { plan.value = data.plan; busy.value = false; failed.value = !data.plan } }
-      worker.onerror = () => { busy.value = false; failed.value = true; stop() }
+      worker.onerror = () => { working = false; busy.value = false; failed.value = true; stop() }
+    }
+    worker.onmessage = ({ data }) => {
+      if (data.id !== job) return
+      if ('one' in data) {
+        one = data.one
+        if (opts.value.split && one) return // 已選分開結帳，等兩種都算完再換畫面
+        found.value = { one, many: null }
+      } else {
+        working = false
+        found.value = { one, many: data.many }
+      }
+      busy.value = false
+      failed.value = !one
     }
     worker.postMessage(JSON.parse(JSON.stringify({ id, wants: now.value, menu: openMenu.value, opts: props.activeOpts, coupons: props.coupons, period: props.period })))
   }, 150)
 }
-watch(() => [wants.value, props.items, props.activeOpts, props.coupons, props.period], search, { deep: true, immediate: true })
+// 只是切換要不要分開結帳時，不用重算
+watch(() => JSON.stringify([wants.value, props.items.length, { ...props.activeOpts, split: false }, props.coupons, props.period]), search, { immediate: true })
 onBeforeUnmount(() => { clearTimeout(timer); stop() })
 
 const KIND = { single: '單點', set: '套餐', 'set-ball': '套餐加購', combo: '1+1', sweet: '甜心卡', coupon: '優惠券', vip: 'VIP 卡' }
@@ -77,12 +107,6 @@ function describe(b) {
   }
   return { title: b.gives.map(n).join('＋') }
 }
-// 換成點餐單後的樣子，用來列出怎麼分開結帳
-const cart = computed(() => {
-  if (!plan.value || !opts.value.split) return null
-  const lines = planToLines(plan.value)
-  return { lines, result: quote(lines, props.menu, props.activeOpts, props.coupons) }
-})
 const steps = computed(() => (plan.value?.steps ?? []).map((b) => ({ ...b, ...describe(b), tag: KIND[b.kind] })).sort((a, b) => b.cost - a.cost))
 </script>
 
@@ -132,7 +156,8 @@ const steps = computed(() => (plan.value?.steps ?? []).map((b) => ({ ...b, ...de
               <div v-if="plan.singles > plan.cost" class="off"><dt>省下</dt><dd>${{ plan.singles - plan.cost }}</dd></div>
               <div class="total"><dt>應付</dt><dd>${{ plan.cost }}</dd></div>
             </dl>
-            <BillSplit v-if="cart" v-bind="cart" :menu="menu" :split="opts.split" />
+            <SplitOffer :offer="cart?.offer" :applied="split" @change="opts.split = $event" />
+            <BillSplit v-if="split" :lines="cart.lines" :result="cart.result" :menu="menu" split />
             <button type="button" class="primary block" :disabled="busy" @click="emit('use', plan)">換成這份點餐單</button>
           </template>
           <p v-else-if="busy" class="empty">計算中…</p>
