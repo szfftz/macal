@@ -25,7 +25,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--main); width: 1.1r
 .segment button { border: 0; background: none; padding: 0 14px; height: 44px; white-space: nowrap; }
 .segment [aria-pressed=true] { background: var(--gold); font-weight: 600; }
 
-.cats { position: sticky; top: 58px; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line); display: flex; gap: 4px; overflow-x: auto; padding: 6px max(16px, calc((100vw - 1560px) / 2 + 16px)); }
+.cats { position: sticky; top: 58px; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line); display: flex; gap: 4px; overflow-x: auto; padding: 6px max(24px, calc((100% - 1560px) / 2 + 24px)); }
 .cats button { flex: none; border: 0; background: none; padding: 8px 12px; border-radius: 6px; }
 @media (hover: hover) { .cats button:not([aria-current]):hover { background: var(--main-soft); } }
 .cats [aria-current] { background: var(--gold); font-weight: 600; }
@@ -152,7 +152,7 @@ html:has(dialog[open]) { overflow: hidden; }
 .chip.gold { border-color: var(--gold); }
 .chip.on, .pick.on { background: var(--main-soft); border-color: var(--main); }
 details { border-bottom: 1px solid var(--line); }
-summary { padding: 16px 2px; font-weight: 600; cursor: pointer; }
+summary { padding: 16px 0; font-weight: 600; cursor: pointer; }
 summary { list-style: none; } summary::-webkit-details-marker { display: none; }
 summary::after { content: ""; width: 9px; height: 9px; margin: 0 8px 0 auto; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 details[open] > summary::after { transform: rotate(-135deg); }
@@ -200,7 +200,7 @@ details[open] > summary::after { transform: rotate(-135deg); }
   .tools { padding: 6px 16px; } .tools input { max-width: none; }
   .choose { width: 100%; } .toast { bottom: calc(var(--tabs) + 10px); }
   .finder #receipt .sum { position: static; }
-  .cats { padding: 4px 12px; } .cats button { min-height: 44px; padding: 0 12px; }
+  .cats { padding: 4px 16px; } .cats button { min-height: 44px; padding: 0 12px; }
   .layout { grid-template-columns: minmax(0, 1fr); padding: 16px 16px calc(var(--tabs) + 88px); }
   .cat { margin-bottom: 32px; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 10px; }
@@ -219,7 +219,7 @@ details[open] > summary::after { transform: rotate(-135deg); }
   #receipt .sum { position: sticky; bottom: 0; z-index: 2; background: var(--card); padding-bottom: 12px; }
   .sheet-close { display: block; position: sticky; top: 0; z-index: 2; width: 100%; min-height: 46px; border: 0; border-bottom: 1px solid var(--line); background: var(--card); color: var(--muted); }
   .scrim { display: block; position: fixed; inset: 0; z-index: 4; background: rgb(39 37 31 / .5); }
-  .mobile-bar { position: fixed; inset: auto 12px calc(var(--tabs) + 8px); z-index: 3; display: flex; justify-content: space-between; align-items: center; min-height: 52px; padding: 0 18px; border: 0; border-radius: 10px; background: var(--main); color: #fff; box-shadow: 0 4px 14px rgb(39 37 31 / .25); }
+  .mobile-bar { position: fixed; inset: auto 16px calc(var(--tabs) + 8px); z-index: 3; display: flex; justify-content: space-between; align-items: center; min-height: 52px; padding: 0 18px; border: 0; border-radius: 10px; background: var(--main); color: #fff; box-shadow: 0 4px 14px rgb(39 37 31 / .25); }
   .mine { padding: 12px 16px 8px; } .have .check { flex: 1; justify-content: center; white-space: nowrap; }
 }
 @media (max-width: 560px) {
