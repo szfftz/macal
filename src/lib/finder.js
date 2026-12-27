@@ -150,15 +150,16 @@ export function findBest(wants, menu, opts, coupons, { period, isOpen = () => tr
     const rnd = (n) => (seed = (seed * 48271) % 2147483647) % n
     const until = performance.now() + REFINE_MS / runs
     for (let idle = 0; idle < 30 + steps.length * 6 && performance.now() < until; idle++) {
-      const rest = [...steps]
+      const kept = [...steps] // 用位置取出：相同的步驟可能是同一個物件
       const pick = []
       const ids = []
-      while (rest.length && ids.length < 9) {
-        const [s] = rest.splice(rnd(rest.length), 1)
+      while (kept.length && ids.length < 9) {
+        const i = rnd(kept.length)
+        const s = kept[i]
         if (pick.length && ids.length + s.took.length > 10) break
+        kept.splice(i, 1)
         pick.push(s); ids.push(...s.took)
       }
-      const kept = steps.filter((s) => !pick.includes(s))
       const r = go(count(ids), usedBy(kept))
       const old = { cost: pick.reduce((s, x) => s + x.b.cost, 0), value: pick.reduce((s, x) => s + x.b.gives.reduce((t, y) => t + price(y), 0), 0) }
       if (r && better(r, old)) { if (r.cost < old.cost) idle = 0; steps = [...kept, ...list(r)] }

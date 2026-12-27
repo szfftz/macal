@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { ITEMS } from '../src/data/menu.js'
 import { couponHints, quote } from '../src/lib/pricing.js'
-import { findBest, planToLines } from '../src/lib/finder.js'
+import { WILDCARDS, findBest, planToLines } from '../src/lib/finder.js'
 
 const menu = Object.fromEntries(ITEMS.map((i) => [i.id, i]))
 const base = { onePlusOne: true, sweetCard: false, vip: false, split: false, bigger: true }
@@ -109,5 +109,40 @@ test('12 樣東西也要夠快', () => {
   find({ bigmac: 1, 'qp': 1, mcchicken: 2, nug6: 1, 'fries-m': 1, 'fries-l': 1, 'cola-m': 1, latte: 1, americano: 1, cone: 1, oreo: 1, '*drink': 1 }, { sweetCard: true, split: true }, Object.values(C))
   const ms = performance.now() - t
   console.log('12 樣耗時 ms', Math.round(ms)); assert.ok(ms < 5000)
+})
+test('選很多樣：不漏餐點、價格接近最省、不會太久', () => {
+  const ids = ['bigmac', 'mcchicken', 'fries-m', 'cola-m', 'nug6', 'cone', 'fries-s', 'americano', 'oreo', 'spicy-thigh', 'fries-l', 'cola-s', 'nug4', 'apple-pie', 'sprite-m', 'fish', 'latte', 'qp', 'tea-hot', '*burger', '*drink', '*fries']
+  let seed = 77
+  const rnd = (n) => (seed = (seed * 48271) % 2147483647) % n
+  const pick = (n) => { const w = {}; for (let i = 0; i < n; i++) { const id = ids[rnd(ids.length)]; w[id] = (w[id] || 0) + 1 } return w }
+  const check = (wants, o, cs, plan) => {
+    // 每一樣（含「都可以」）都要拿到，券不能重複用
+    const gives = plan.steps.flatMap((b) => b.gives)
+    const need = Object.entries(wants).flatMap(([id, n]) => Array(n).fill(id)).sort((a, b) => (a[0] === '*') - (b[0] === '*'))
+    for (const id of need) {
+      const w = WILDCARDS.find((x) => x.id === id)
+      const i = gives.findIndex((g) => (w ? w.match(menu[g]) : g === id))
+      assert.ok(i >= 0, `${id} 沒拿到 ${JSON.stringify(wants)}`)
+      gives.splice(i, 1)
+    }
+    const used = plan.steps.filter((b) => b.kind === 'coupon').map((b) => b.coupon)
+    assert.equal(new Set(used).size, used.length); if (!o.split) assert.ok(used.length < 2)
+    assert.ok(cartTotal(plan, o, cs) <= plan.cost)
+  }
+  for (let k = 0; k < 12; k++) {
+    const o = { sweetCard: !!rnd(2), split: !!rnd(2), bigger: false }
+    const cs = Object.values(C).filter(() => rnd(2))
+    const wants = pick(10)
+    const best = find(wants, o, cs)
+    const near = find(wants, o, cs, { exactStates: 1 })
+    check(wants, o, cs, near)
+    assert.ok(near.cost >= best.cost && near.cost <= best.cost * 1.03, `${near.cost} vs ${best.cost}`)
+  }
+  const wants = Object.fromEntries(ids.map((id) => [id, 2])) // 44 樣
+  const o = { sweetCard: true, split: true, bigger: false }
+  const t = performance.now()
+  const plan = find(wants, o, Object.values(C))
+  assert.ok(plan.approx && performance.now() - t < 9000)
+  check(wants, o, Object.values(C), plan)
 })
 test('甜心卡不限組數', () => assert.equal(find({ americano: 10 }, { sweetCard: true, bigger: false }).cost, 250))
