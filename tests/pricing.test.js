@@ -46,6 +46,13 @@ test('加肉片', () => {
   assert.equal(s.saved, 18); assert.equal(s.set.patty, true)
 })
 
+test('早餐和正餐的套餐都能補差額換其他飲料', () => {
+  const diff = (id, tier, drink) => unitPrice(L(id, 1, { tier, drink }), menu) - unitPrice(L(id, 1, { tier, drink: 'cola-m' }), menu)
+  for (const [id, tier] of [['m-sausage', 'MB'], ['bigmac', 'A']])
+    assert.deepEqual(['black-m', 'soup-s', 'milktea-hot', 'water', 'soup-l', 'capp-hot', 'honey-milk', 'oj', 'latte', 'americano', 'americano-g', 'americano-gl'].map((d) => diff(id, tier, d)), [5, 10, 12, 12, 20, 23, 30, 30, 39, 10, 20, 30])
+  for (const d of ['soup-s', 'water', 'latte', 'oj']) assert.ok(MORNING_DRINKS.includes(d) && SET_DRINKS.includes(d), d)
+})
+
 test('兒童餐飲料加價', () => {
   const kid = (id, drink) => unitPrice(L(id, 1, { choices: ['漢堡', '薯條（小）', drink] }), menu)
   assert.deepEqual(['鮮乳', '可樂（小）', '雪碧（小）', '檸檬風味冰紅茶（小）', '無糖冰綠茶（小）', '柳丁汁'].map((d) => kid('happy', d)), [99, 99, 99, 99, 101, 134])

@@ -2,6 +2,7 @@
 // 交叉比對 baliman.tw（12/22）、matis.cc（12/19）、sekainomys.com（12/27）、money101.com.tw（12/3）、
 // cashfeel.com.tw（12/16）、cpok.tw/29621（12/17）、cpok.tw/69899（5/27 調價）、dailydietitian.com.tw（12/28）。採多數一致的數字；只有單一來源或仍有出入的標 unsure。
 // 供應期間、配餐與分享盒內容、1+1 品項、兒童餐加價另以官網 mcdonalds.com/tw 核對（12/28）；官網多半不列單點價。
+// 熱卡布奇諾：2026/3 甜心卡價目 58 元，5/27 官方公告調升 3 元，故採 61（cpok 同）；baliman 等列 80，疑為冰的 77 加 3，標 unsure。
 // 2026-09-02 停售與 11/24 結束的限定品項已移除。
 export const DATA_DATE = '2026-12-28'
 
@@ -166,7 +167,7 @@ export const ITEMS = [
   m('latte', '經典那堤（中，冰／熱）', 77, 'coffee'),
   m('latte-l', '經典那堤（大，冰／熱）', 92, 'coffee', { unsure: '有些門市可能沒賣' }),
   m('latte-g', '金選那堤（冰／熱）', 87, 'coffee'),
-  m('capp-hot', '經典卡布奇諾（熱）', 80, 'coffee'),
+  m('capp-hot', '經典卡布奇諾（熱）', 61, 'coffee', { unsure: '價格可能不同，以門市為準' }),
   m('capp-ice', '經典卡布奇諾（冰）', 77, 'coffee'),
 
   m('add-ball', '五七地瓜球（套餐加購價）', 50, 'addon', { until: UNTIL, needs: 'set', time: 'day' }),
@@ -206,9 +207,9 @@ export const SWEET_CARD = {
 
 export const SET_DRINKS = ['cola-m', 'zero-m', 'sprite-m', 'lemon-m', 'black-m', 'green-m', 'tea-hot', 'milktea-hot',
   'milktea-ice', 'americano', 'americano-g', 'americano-gl', 'honey-tea', 'honey-milk', 'caramel-milk', 'capp-hot', 'capp-ice', 'latte',
-  'latte-g', 'soup-l', 'oj']
-// 早餐配餐的飲料，補差價規則和超值全餐相同
-export const MORNING_DRINKS = ['cola-m', 'zero-m', 'sprite-m', 'lemon-m', 'black-m', 'green-m', 'tea-hot', 'americano', 'americano-g', 'americano-gl']
+  'latte-g', 'soup-s', 'soup-l', 'oj', 'water']
+// 早餐配餐的飲料和補差價規則與超值全餐相同（官網早餐頁：38 元冷／熱飲可補差額升級其他冷／熱飲）
+export const MORNING_DRINKS = SET_DRINKS
 
 const nameOf = (id) => ITEMS.find((i) => i.id === id).name
 export const CHOICES = {

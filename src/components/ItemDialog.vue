@@ -74,7 +74,7 @@ function submit() {
 
         <label v-if="patty" class="check">
           <input v-model="form.patty" type="checkbox">
-          <FoodArt :id="patty.art" class="mini" /> <span>加{{ patty.name }} +${{ patty.price }}<small>價格以門市為準</small></span>
+          <FoodArt :id="patty.art" class="mini" /> <span>加{{ patty.name }} +${{ patty.price }}<small>不一定能加，價格以門市為準</small></span>
         </label>
 
         <PickerSelect v-for="(g, i) in groups" :key="g.label" v-model="form.choices[i]" :label="g.label" :groups="choiceGroups(g)" />
