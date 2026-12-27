@@ -110,3 +110,4 @@ test('12 樣東西也要夠快', () => {
   const ms = performance.now() - t
   console.log('12 樣耗時 ms', Math.round(ms)); assert.ok(ms < 5000)
 })
+test('甜心卡不限組數', () => assert.equal(find({ americano: 10 }, { sweetCard: true, bigger: false }).cost, 250))

@@ -198,7 +198,6 @@ export const hasOptions = (item) => !!(item.set || item.choose || pattyOf(item.i
 export const SWEET_CARD = {
   from: '2026-03-18',
   until: '2027-03-31',
-  maxPerOrder: 3,
   a: ['latte-g', 'americano-g', 'latte', 'capp-ice', 'capp-hot', 'americano', 'honey-tea', 'honey-milk', 'caramel-milk',
     'milktea-ice', 'cola-m', 'zero-m', 'sprite-m', 'lemon-m', 'black-m', 'green-m', 'nug4', 'nug6', 'nug10', 'fries-l',
     'soup-l', 'oreo', 'oreo2'],

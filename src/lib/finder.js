@@ -81,8 +81,8 @@ export function findBest(wants, menu, opts, coupons, { period, isOpen = () => tr
     if (st.comboOn && period === 'day')
       for (const t of ONE_PLUS_ONE.tiers)
         for (const a of slot(t.reds, needs, 'max')) for (const b of slot(ONE_PLUS_ONE.whites, needs, 'max')) yield { kind: 'combo', gives: [a, b], cost: t.price }
-    if (st.sweetOn && st.sweet < SWEET_CARD.maxPerOrder)
-      for (const a of slot(SWEET_CARD.a, needs, 'min')) for (const b of slot(SWEET_CARD.b, needs, 'max')) yield { kind: 'sweet', gives: [a, b], cost: price(a), sweet: 1 }
+    if (st.sweetOn)
+      for (const a of slot(SWEET_CARD.a, needs, 'min')) for (const b of slot(SWEET_CARD.b, needs, 'max')) yield { kind: 'sweet', gives: [a, b], cost: price(a) }
     for (const [k, coupon] of coupons.entries()) {
       // 早晚都賣的主餐，早餐時段換成早餐那份
       const twin = period === 'morning' && items.find((i) => i.twin && i.twin === coupon.buy)
@@ -105,19 +105,19 @@ export function findBest(wants, menu, opts, coupons, { period, isOpen = () => tr
   const better = (a, b) => !b || a.cost < b.cost || (a.cost === b.cost && a.value > b.value)
   function run(start, { sweetOn = false, comboOn = opts.onePlusOne, couponOn = true } = {}) {
     const memo = new Map()
-    const go = (needs, sweet, used) => {
+    const go = (needs, used) => {
       const keys = Object.keys(needs).filter((k) => needs[k] > 0).sort((a, b) => !!wild[a] - !!wild[b] || (a < b ? -1 : 1))
       if (!keys.length) return { cost: 0, value: 0, steps: null }
       const key = keys.map((k) => k + needs[k]).join()
-      const id = key + '|' + sweet + '|' + used
+      const id = key + '|' + used
       if (memo.has(id)) return memo.get(id)
       let best = null
-      for (const b of bundles(needs, { sweetOn, comboOn, couponOn, sweet, used, key })) {
+      for (const b of bundles(needs, { sweetOn, comboOn, couponOn, used, key })) {
         const next = { ...needs }
         let first = false
         for (const x of b.gives) { const n = hit(x, next); if (n) { next[n]--; if (n === keys[0]) first = true } }
         if (!first) continue
-        const rest = go(next, sweet + (b.sweet ?? 0), used | (b.bit ?? 0))
+        const rest = go(next, used | (b.bit ?? 0))
         if (!rest) continue
         const cand = { cost: b.cost + rest.cost, value: b.gives.reduce((s, x) => s + price(x), 0) + rest.value, steps: { b, rest: rest.steps } }
         if (better(cand, best)) best = cand
@@ -125,7 +125,7 @@ export function findBest(wants, menu, opts, coupons, { period, isOpen = () => tr
       memo.set(id, best)
       return best
     }
-    return go(start, 0, 0)
+    return go(start, 0)
   }
   const unroll = (r) => { const out = []; for (let s = r.steps; s; s = s.rest) out.push(s.b); return out }
 

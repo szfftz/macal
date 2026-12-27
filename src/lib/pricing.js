@@ -49,52 +49,49 @@ export function unitPrice(line, menu) {
   return price
 }
 
-/** 列出從 counts 取最多 max 件 B 區品項的所有組合 */
-function* pickFree(ids, counts, max, start = 0, picked = []) {
-  yield picked
-  if (picked.length === max) return
-  for (let i = start; i < ids.length; i++) {
-    const used = picked.filter((p) => p === ids[i]).length
-    if (used < (counts[ids[i]] || 0)) yield* pickFree(ids, counts, max, i, [...picked, ids[i]])
-  }
-}
-
-function matchOnePlusOne(counts, menu) {
-  const expand = (ids) => ids.flatMap((id) => Array(counts[id] || 0).fill(id))
-  // 每組省下 = (紅區單點價 − 組合價) + 白區單點價，兩邊各自由大到小配對就是最佳解
-  const reds = ONE_PLUS_ONE.tiers
-    .flatMap((t) => expand(t.reds).map((id) => ({ id, price: t.price, gain: menu[id].price - t.price })))
-    .sort((x, y) => y.gain - x.gain)
-  const whites = expand(ONE_PLUS_ONE.whites).sort((x, y) => menu[y].price - menu[x].price)
-  const pairs = []
-  for (let i = 0; i < Math.min(reds.length, whites.length); i++) {
-    const saved = reds[i].gain + menu[whites[i]].price
-    if (saved <= 0) break
-    pairs.push({ red: reds[i].id, white: whites[i], price: reds[i].price, saved })
-  }
-  return pairs
-}
-
-/** 單點品項在甜心卡與 1+1 之間的最省分配。每件商品只能用在一個優惠。 */
+/**
+ * 單點品項在甜心卡與 1+1 之間的最省分配。每件商品只能用在一個優惠，甜心卡不限組數。
+ * 逐件決定用途，只記「付費減免費」與「紅區減白區」的差，最後兩個差都要回到 0。
+ */
 export function bestDiscounts(counts, menu, { sweetCard, onePlusOne }) {
-  const redGain = {}
-  for (const t of ONE_PLUS_ONE.tiers) for (const id of t.reds) redGain[id] = menu[id].price - t.price
-  let best = { sweet: [], combos: [], saved: 0 }
-  for (const free of pickFree(SWEET_CARD.b, counts, sweetCard ? SWEET_CARD.maxPerOrder : 0)) {
-    const left = { ...counts }
-    for (const id of free) left[id]--
-    // 付費的 A 區品項，優先用掉對 1+1 沒幫助的
-    const paid = SWEET_CARD.a
-      .flatMap((id) => Array(left[id] || 0).fill(id))
-      .sort((x, y) => (redGain[x] ?? -Infinity) - (redGain[y] ?? -Infinity) || 0)
-    if (paid.length < free.length) continue
-    const sweet = free.map((id, i) => ({ buy: paid[i], free: id, saved: menu[id].price }))
-    for (const p of sweet) left[p.buy]--
-    const combos = onePlusOne ? matchOnePlusOne(left, menu) : []
-    const saved = [...sweet, ...combos].reduce((s, p) => s + p.saved, 0)
-    if (saved > best.saved) best = { sweet, combos, saved }
+  const units = []
+  for (const [id, n] of Object.entries(counts)) {
+    const roles = []
+    if (sweetCard && SWEET_CARD.a.includes(id)) roles.push({ as: 'buy', dx: 1, dy: 0, gain: 0 })
+    if (sweetCard && SWEET_CARD.b.includes(id)) roles.push({ as: 'free', dx: -1, dy: 0, gain: menu[id].price })
+    if (onePlusOne) {
+      for (const t of ONE_PLUS_ONE.tiers) if (t.reds.includes(id)) roles.push({ as: 'red', dx: 0, dy: 1, gain: menu[id].price - t.price, price: t.price })
+      if (ONE_PLUS_ONE.whites.includes(id)) roles.push({ as: 'white', dx: 0, dy: -1, gain: menu[id].price })
+    }
+    if (roles.length) for (let i = 0; i < n; i++) units.push({ id, roles })
   }
-  return best
+  const N = units.length
+  const mid = N + 1
+  const width = 2 * N + 3
+  const at = (x, y) => (x + mid) * width + y + mid
+  let states = new Map([[at(0, 0), { x: 0, y: 0, saved: 0, prev: null }]])
+  units.forEach((u, i) => {
+    const rest = N - i - 1
+    const next = new Map()
+    const put = (s, role) => {
+      const x = s.x + (role?.dx ?? 0)
+      const y = s.y + (role?.dy ?? 0)
+      if (Math.abs(x) + Math.abs(y) > rest) return // 剩下的湊不回 0
+      const saved = s.saved + (role?.gain ?? 0)
+      const k = at(x, y)
+      if (!next.has(k) || saved > next.get(k).saved) next.set(k, { x, y, saved, prev: role ? { id: u.id, role, prev: s.prev } : s.prev })
+    }
+    for (const s of states.values()) { put(s, null); for (const r of u.roles) put(s, r) }
+    states = next
+  })
+  const end = states.get(at(0, 0))
+  const got = { buy: [], free: [], red: [], white: [] }
+  for (let p = end.prev; p; p = p.prev) got[p.role.as].unshift(p)
+  return {
+    sweet: got.free.map((f, i) => ({ buy: got.buy[i].id, free: f.id, saved: f.role.gain })),
+    combos: got.red.map((r, i) => ({ red: r.id, white: got.white[i].id, price: r.role.price, saved: r.role.gain + got.white[i].role.gain })),
+    saved: end.saved,
+  }
 }
 
 export function quote(lines, menu, opts = {}, coupons = []) {

@@ -56,11 +56,11 @@ test('套餐升級補差價，便宜的不退', () => {
   assert.equal(unitPrice(L('bigmac', 1, { tier: 'A', drink: 'cola-m', largeFries: true }), menu), 164)
 })
 
-test('甜心卡：送 B 區、同一件不能又買又送、一次最多三組', () => {
+test('甜心卡：送 B 區、同一件不能又買又送、不限組數', () => {
   assert.equal(quote([L('fries-l'), L('americano')], menu, { sweetCard: true }).total, 66)
   assert.equal(quote([L('americano')], menu, { sweetCard: true }).total, 50)
   assert.equal(quote([L('americano', 2)], menu, { sweetCard: true }).total, 50)
-  assert.equal(quote([L('americano', 10)], menu, { sweetCard: true }).total, 350)
+  assert.equal(quote([L('americano', 10)], menu, { sweetCard: true }).total, 250)
 })
 
 test('套餐內的品項不參與甜心卡', () => {
@@ -76,16 +76,16 @@ test('1+1 自動配對', () => {
 
 test('最佳解與暴力搜尋一致', () => {
   const ids = ['nug4', 'nug6', 'oreo', 'americano', 'fries-s', 'tea-hot', 'cola-s', 'mcdouble', 'mcchicken', 'fries-l', 'cone', 'cola-m']
-  const brute = (units, left) => {
+  const brute = (units) => {
     if (units.length < 2) return 0
     const [x, ...rest] = units
-    let best = brute(rest, left)
+    let best = brute(rest)
     rest.forEach((y, i) => {
       const others = rest.filter((_, j) => j !== i)
       for (const [p, q] of [[x, y], [y, x]]) {
-        if (left && SWEET_CARD.a.includes(p) && SWEET_CARD.b.includes(q)) best = Math.max(best, menu[q].price + brute(others, left - 1))
+        if (SWEET_CARD.a.includes(p) && SWEET_CARD.b.includes(q)) best = Math.max(best, menu[q].price + brute(others))
         for (const t of ONE_PLUS_ONE.tiers)
-          if (t.reds.includes(p) && ONE_PLUS_ONE.whites.includes(q)) best = Math.max(best, menu[p].price + menu[q].price - t.price + brute(others, left))
+          if (t.reds.includes(p) && ONE_PLUS_ONE.whites.includes(q)) best = Math.max(best, menu[p].price + menu[q].price - t.price + brute(others))
       }
     })
     return best
@@ -93,10 +93,10 @@ test('最佳解與暴力搜尋一致', () => {
   let seed = 7
   const rnd = (n) => (seed = (seed * 48271) % 2147483647) % n
   for (let k = 0; k < 150; k++) {
-    const units = Array.from({ length: 2 + rnd(6) }, () => ids[rnd(ids.length)])
+    const units = Array.from({ length: 2 + rnd(7) }, () => ids[rnd(ids.length)])
     const counts = {}
     for (const u of units) counts[u] = (counts[u] || 0) + 1
-    assert.equal(bestDiscounts(counts, menu, both).saved, brute(units, 3), units.join())
+    assert.equal(bestDiscounts(counts, menu, both).saved, brute(units), units.join())
   }
 })
 
@@ -150,4 +150,13 @@ test('不分時段：兩份價格一致、單點不警告混時段，套餐才�
 
 test('分享盒都有寫內容物', () => {
   for (const i of ITEMS.filter((x) => x.cat === 'share')) assert.ok(i.contents, i.id)
+})
+
+test('點很多時甜心卡也要夠快', () => {
+  const lines = [...new Set([...SWEET_CARD.a, ...SWEET_CARD.b, 'mcchicken', 'cola-s'])].map((id) => L(id, 3))
+  const t = performance.now()
+  const r = quote(lines, menu, { ...both, split: true })
+  const ms = performance.now() - t
+  console.log(lines.length * 3, '件耗時 ms', Math.round(ms)); assert.ok(ms < 1000)
+  assert.equal(r.saved, r.sweet.concat(r.combos).reduce((s, p) => s + p.saved, 0))
 })

@@ -242,7 +242,7 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
         </template>
       </section>
       <footer class="about">
-        <p v-if="activeOpts.sweetCard">甜心卡：買A區任一項，免費送B區任一項。每次最多用 3 組，同一筆不能和 1+1 併用，試算會自動挑最省的配法。</p>
+        <p v-if="activeOpts.sweetCard">甜心卡：買A區任一項，免費送B區任一項。不限組數，但同一筆不能和 1+1 併用，試算會自動挑最省的配法。</p>
         <p>價格整理於 {{ DATA_DATE }}，由多個公開網站交叉比對，並非官方價目表。實際售價、供應品項與優惠規則以門市為準，不含歡樂送與外送平台價格。</p>
       </footer>
     </main>
