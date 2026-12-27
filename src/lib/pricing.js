@@ -9,7 +9,7 @@ export const tierOf = (id) => TIERS.find((t) => t.id === id)
 export const periodOf = (i) => i.time ?? (i.set === 'day' ? 'day' : null)
 const twins = new Set(ITEMS.flatMap((i) => (i.twin ? [i.id, i.twin] : [])))
 /** 兩個時段都買得到 */
-export const allDay = (i) => twins.has(i.id) || !periodOf(i)
+const allDay = (i) => twins.has(i.id) || !periodOf(i)
 /** 同一項有早餐與 10:30 後兩份時，只列目前時段那份 */
 export const isListed = (i, period) => !twins.has(i.id) || periodOf(i) === period
 export const isAvailable = (item, today) => !item.until || today <= item.until

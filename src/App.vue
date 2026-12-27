@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, ref, watch, watchEffect } from 'vue'
 import { CATEGORIES, DATA_DATE, ITEMS, SET_DRINKS, SWEET_CARD } from './data/menu.js'
 import { PRESETS, couponActive, couponExpired } from './data/coupons.js'
 import { planToLines } from './lib/finder.js'
-import { allDay, isAvailable, isListed, quote, suggestSet, sweetCardValid, tiersFor, warnings } from './lib/pricing.js'
+import { isAvailable, isListed, quote, suggestSet, sweetCardValid, tiersFor, warnings } from './lib/pricing.js'
 import ItemDialog from './components/ItemDialog.vue'
 import CouponView from './components/CouponView.vue'
 import FinderView from './components/FinderView.vue'
@@ -59,7 +59,7 @@ const sections = computed(() => {
       { id: 'sweet-a', title: '甜心卡A區', hint: '買一項', items: zoneItems(SWEET_CARD.a) },
       { id: 'sweet-b', title: '甜心卡B區', hint: '免費送一項', items: zoneItems(SWEET_CARD.b) },
     ] }
-  }).filter((c) => c.groups.some((g) => g.items.length)).map((c) => ({ ...c, allDay: c.groups.every((g) => g.items.every(allDay)) }))
+  }).filter((c) => c.groups.some((g) => g.items.length))
 })
 
 const lineKey = (l) => JSON.stringify([l.itemId, l.tier, l.drink, l.largeFries, l.choices])
@@ -173,7 +173,7 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
       <label v-if="cardValid && !query" class="check card-switch"><input v-model="opts.sweetCard" type="checkbox"><FoodArt id="sweet-card" class="mini" /> 使用甜心卡（買A區送B區）</label>
       <p v-if="!sections.length" class="empty">找不到「{{ query }}」，換個關鍵字試試。</p>
       <section v-for="c in sections" :id="c.id" :key="c.id" class="cat">
-        <h2>{{ c.name }}<small v-if="c.allDay" class="all-day">不分時段</small></h2>
+        <h2>{{ c.name }}</h2>
         <template v-for="g in c.groups" :key="g.id">
         <h3 v-if="g.title" class="group-title">{{ g.title }}<span>{{ g.hint }}</span></h3>
         <div class="grid">
@@ -181,7 +181,6 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
             <FoodArt :id="i.id" />
             <span class="name">
               <button type="button" class="hit" @click="pick(i)">{{ i.name }}</button>
-              <small v-if="!c.allDay && allDay(i)">不分時段</small>
               <small v-if="i.contents">{{ i.contents }}</small>
               <small v-if="i.note">{{ i.note }}</small>
               <small v-if="i.until">至 {{ i.until.slice(5).replace('-', '/') }}</small>

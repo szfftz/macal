@@ -91,7 +91,6 @@ summary { display: flex; align-items: center; gap: 8px; }
 .deals { border: 0; margin: 4px 0 10px; } .lines + .deals { margin-top: -8px; }
 .deals summary { min-height: 52px; } .deals summary small { min-width: 0; font-size: .9rem; }
 .check { display: flex; gap: 8px; align-items: center; }
-.all-day { margin-left: 8px; font-size: .85rem; font-weight: 400; color: var(--muted); }
 .card-switch { width: fit-content; margin-bottom: 12px; }
 .hint { font-size: .85rem; color: var(--muted); }
 .suggest { display: flex; gap: 10px; justify-content: space-between; align-items: center; background: var(--main-soft); padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; }
