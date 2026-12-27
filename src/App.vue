@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, watch, watchEffect } from 'vue'
-import { CATEGORIES, DATA_DATE, ITEMS, SET_DRINKS, SWEET_CARD } from './data/menu.js'
+import { CATEGORIES, DATA_DATE, ITEMS, SET_DRINKS, SWEET_CARD, pattyOf } from './data/menu.js'
 import { PRESETS, couponActive, couponExpired } from './data/coupons.js'
 import { planToLines } from './lib/finder.js'
 import { couponHints, isAvailable, isListed, quote, suggestSet, sweetCardValid, tiersFor, warnings } from './lib/pricing.js'
@@ -63,7 +63,7 @@ const sections = computed(() => {
   }).filter((c) => c.groups.some((g) => g.items.length))
 })
 
-const lineKey = (l) => JSON.stringify([l.itemId, l.tier, l.drink, l.largeFries, l.choices])
+const lineKey = (l) => JSON.stringify([l.itemId, l.tier, l.drink, l.largeFries, l.choices, ...(l.patty ? ['patty'] : [])])
 function add(line, list = lines.value) {
   const key = lineKey(line)
   const found = list.find((l) => l.key === key)
@@ -73,7 +73,7 @@ function add(line, list = lines.value) {
   else list.push({ ...line, key })
 }
 function pick(item) {
-  if (item.set || item.choose) active.value = item
+  if (item.set || item.choose || pattyOf(item.id)) active.value = item
   else addOne(item)
 }
 const addOne = (item) => add({ itemId: item.id, qty: 1, tier: null, drink: null, largeFries: false, choices: null })

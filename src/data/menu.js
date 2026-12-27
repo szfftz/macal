@@ -182,6 +182,17 @@ export const ONE_PLUS_ONE = {
   whites: ['cola-s', 'zero-s', 'sprite-s', 'lemon-s', 'black-s', 'green-s', 'tea-hot'],
 }
 
+// 加肉片：每個漢堡限加一份。價格與適用品項來自 PTT fastfood 板 2024/12 價目表，還沒有近期來源，畫面上標「以門市為準」
+const PATTIES = [
+  { name: '牛肉片', price: 20, art: 'patty', items: ['bigmac', 'dbl-cheese', 'mcdouble'] },
+  { name: '安格斯牛肉片', price: 55, art: 'patty', items: ['qp', 'dbl-qp', 'blt-angus', 'mush-angus'] },
+  { name: '豬肉片', price: 20, art: 'patty', items: ['m-sausage', 'm-sausage-egg', 'm-mega', 'm-pork-egg', 'm-pork-cake'] },
+  { name: '麥香雞片', price: 30, art: 'mcchicken', items: ['mcchicken', 'm-chicken'] },
+  { name: '麥香魚片', price: 40, art: 'fish', items: ['fish', 'm-fish'] },
+  { name: '勁辣雞腿排', price: 55, art: 'spicy-thigh', items: ['spicy-thigh'] },
+]
+export const pattyOf = (id) => PATTIES.find((p) => p.items.includes(id))
+
 // 甜心卡：買 A 區任一項，送 B 區任一項
 export const SWEET_CARD = {
   from: '2026-03-18',

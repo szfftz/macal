@@ -1,6 +1,6 @@
 <script setup>
 import { couponTitle } from '../data/coupons.js'
-import { artOfName } from '../data/menu.js'
+import { artOfName, pattyOf } from '../data/menu.js'
 import { sideItems, tierOf, unitPrice } from '../lib/pricing.js'
 import CouponStatus from './CouponStatus.vue'
 import DealSwitches from './DealSwitches.vue'
@@ -20,8 +20,9 @@ function parts(l) {
 function detail(l, menu) {
   if (l.choices) return l.choices.join('＋')
   const t = tierOf(l.tier)
-  if (!t) return menu[l.itemId].contents ?? ''
-  return [t.name, l.largeFries && '換大薯', l.drink && menu[l.drink].name].filter(Boolean).join('．')
+  const patty = l.patty && `加${pattyOf(l.itemId)?.name}`
+  if (!t) return patty || (menu[l.itemId].contents ?? '')
+  return [t.name, patty, l.largeFries && '換大薯', l.drink && menu[l.drink].name].filter(Boolean).join('．')
 }
 </script>
 

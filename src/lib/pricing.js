@@ -1,5 +1,5 @@
 import {
-  DAY_TIERS, ITEMS, KIDS_EXTRA, MORNING_TIERS, SET_DRINK_CREDIT, SET_DRINK_UPGRADE, LARGE_FRIES_UPGRADE, ONE_PLUS_ONE, SWEET_CARD,
+  DAY_TIERS, ITEMS, KIDS_EXTRA, MORNING_TIERS, SET_DRINK_CREDIT, SET_DRINK_UPGRADE, LARGE_FRIES_UPGRADE, ONE_PLUS_ONE, SWEET_CARD, pattyOf,
 } from '../data/menu.js'
 import { bestWithCoupons } from './coupons.js'
 
@@ -32,6 +32,7 @@ export const choiceExtra = (item, name) => (item.choose === 'kids' && KIDS_EXTRA
 export function unitPrice(line, menu) {
   const item = menu[line.itemId]
   let price = item.price + (line.choices ?? []).reduce((s, name) => s + choiceExtra(item, name), 0)
+  if (line.patty) price += pattyOf(line.itemId)?.price ?? 0
   const tier = tierOf(line.tier)
   if (!tier) return price
   price += tier.surcharge
@@ -91,7 +92,8 @@ export function bestDiscounts(counts, menu, { sweetCard, onePlusOne }) {
 export function quote(lines, menu, opts = {}, coupons = []) {
   const subtotal = lines.reduce((s, l) => s + unitPrice(l, menu) * l.qty, 0)
   const counts = {}
-  for (const l of lines) if (!l.tier) counts[l.itemId] = (counts[l.itemId] || 0) + l.qty
+  // 加了肉片的漢堡不能再湊 1+1 或用券
+  for (const l of lines) if (!l.tier && !l.patty) counts[l.itemId] = (counts[l.itemId] || 0) + l.qty
   const setsIn = (tiers) => lines.filter((l) => tiers.some((t) => t.id === l.tier)).reduce((s, l) => s + l.qty, 0)
   const sets = { setget: setsIn(DAY_TIERS), amsetget: setsIn(MORNING_TIERS) }
   const deals = bestWithCoupons(counts, menu, opts, coupons, { subtotal, sets })
@@ -134,7 +136,7 @@ export function suggestSet(lines, menu, opts, setDrinks, coupons = []) {
   for (const main of singles.filter((l) => menu[l.itemId].set === 'day'))
     for (const fries of singles.filter((l) => ['fries-m', 'fries-l'].includes(l.itemId)))
       for (const drink of singles.filter((l) => setDrinks.includes(l.itemId))) {
-        const set = { key: 'suggested', itemId: main.itemId, qty: 1, tier: 'A', drink: drink.itemId, largeFries: fries.itemId === 'fries-l' }
+        const set = { key: 'suggested', itemId: main.itemId, qty: 1, tier: 'A', drink: drink.itemId, largeFries: fries.itemId === 'fries-l', ...(main.patty && { patty: true }) }
         const next = [...[main, fries, drink].reduce((acc, l) => take(acc, l.key), lines), set]
         const saved = now - quote(next, menu, opts, coupons).total
         if (saved > 0 && (!best || saved > best.saved)) best = { saved, set, next }

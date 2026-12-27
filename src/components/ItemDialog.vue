@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
-import { artOfName, CHOICES, LARGE_FRIES_UPGRADE, MORNING_DRINKS, SET_DRINKS } from '../data/menu.js'
+import { artOfName, CHOICES, LARGE_FRIES_UPGRADE, MORNING_DRINKS, SET_DRINKS, pattyOf } from '../data/menu.js'
 import FoodArt from './FoodArt.vue'
 import PickerSelect from './PickerSelect.vue'
 import { choiceExtra, drinkSurcharge, sideItems, tierOf, tiersFor, unitPrice } from '../lib/pricing.js'
@@ -10,8 +10,9 @@ const emit = defineEmits(['add', 'close'])
 const dialog = ref(null)
 const tiers = tiersFor(props.item)
 const groups = CHOICES[props.item.choose] ?? []
-const form = reactive({ tier: null, drink: 'cola-m', largeFries: false, qty: 1, choices: groups.map((g) => g.options[0]) })
+const form = reactive({ tier: null, drink: 'cola-m', largeFries: false, patty: false, qty: 1, choices: groups.map((g) => g.options[0]) })
 
+const patty = pattyOf(props.item.id)
 const tier = computed(() => tierOf(form.tier))
 const isDay = props.item.set === 'day'
 const drinks = (isDay ? SET_DRINKS : MORNING_DRINKS).map((id) => props.menu[id])
@@ -25,6 +26,7 @@ const line = computed(() => ({
   tier: form.tier,
   drink: tier.value?.drink ? form.drink : null,
   largeFries: !!tier.value?.fries && form.largeFries,
+  ...(form.patty && { patty: true }),
   choices: groups.length ? [...form.choices] : null,
 }))
 const total = computed(() => unitPrice(line.value, props.menu) * form.qty)
@@ -62,6 +64,11 @@ function submit() {
         <label v-if="tier?.fries" class="check">
           <input v-model="form.largeFries" type="checkbox">
           <FoodArt id="fries-l" class="mini" /> 中薯換大薯 +${{ LARGE_FRIES_UPGRADE.price }}
+        </label>
+
+        <label v-if="patty" class="check">
+          <input v-model="form.patty" type="checkbox">
+          <FoodArt :id="patty.art" class="mini" /> <span>加{{ patty.name }} +${{ patty.price }}<small>價格以門市為準</small></span>
         </label>
 
         <PickerSelect v-for="(g, i) in groups" :key="g.label" v-model="form.choices[i]" :label="g.label" :groups="choiceGroups(g)" />

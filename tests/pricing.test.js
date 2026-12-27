@@ -27,6 +27,17 @@ test('套餐換美式是固定加價，早餐配餐規則相同', () => {
   assert.deepEqual(['americano', 'americano-g', 'green-m', 'lemon-m'].map((d) => price('m-sausage-egg', 'MB', d)), [115, 125, 110, 108])
 })
 
+test('加肉片', () => {
+  assert.equal(unitPrice(L('bigmac', 1, { patty: true }), menu), 98)
+  assert.equal(unitPrice(L('bigmac', 1, { patty: true, tier: 'A', drink: 'cola-m' }), menu), 168)
+  assert.equal(unitPrice(L('qp', 1, { patty: true }), menu), 147)
+  assert.equal(unitPrice(L('hamburger', 1, { patty: true }), menu), 36)
+  assert.equal(quote([L('mcdouble', 1, { patty: true }), L('cola-s')], menu, both).total, 113)
+  const cart = [L('bigmac', 1, { patty: true }), L('fries-m'), L('cola-m')]
+  const s = suggestSet(cart, menu, both, SET_DRINKS)
+  assert.equal(s.saved, 18); assert.equal(s.set.patty, true)
+})
+
 test('兒童餐飲料加價', () => {
   const kids = (drink) => unitPrice(L('happy', 1, { choices: ['漢堡', '水果袋', drink] }), menu)
   assert.deepEqual(['鮮乳', '無糖冰綠茶（小）', '柳丁汁'].map(kids), [99, 101, 134])
