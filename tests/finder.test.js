@@ -9,7 +9,7 @@ const base = { onePlusOne: true, sweetCard: false, vip: false, split: false, big
 const find = (wants, o = {}, coupons = [], x = {}) => findBest(wants, menu, { ...base, ...o }, coupons, { period: 'day', ...x })
 const C = {
   bogo: { type: 'bogo', buy: 'fries-l' }, survey: { type: 'buyget', buy: 'fish', get: ['fries-s', 'cone', 'hash'] },
-  setget: { type: 'setget', get: ['soup-s', 'fries-m'] }, spend: { type: 'spend', min: 250, get: ['fries-m'] }, price: { type: 'price', buy: 'nug10', price: 79 },
+  setget: { type: 'setget', get: ['soup-s', 'fries-m'] }, setdrink: { type: 'setget', get: ['cola-m', 'zero-m', 'sprite-m'] }, spend: { type: 'spend', min: 250, get: ['fries-m'] }, price: { type: 'price', buy: 'nug10', price: 79 },
 }
 const cartTotal = (plan, o, coupons) => quote(planToLines(plan).map((l, key) => ({ ...l, key })), menu, { ...base, ...o }, coupons).total
 
@@ -33,6 +33,31 @@ test('同一筆只用一張券，分開結帳才能都用', () => {
   const w = { fish: 1, cone: 1, 'fries-l': 2 }
   assert.equal(find(w, {}, [C.survey, C.bogo]).cost, 52 + 18 + 66)
   assert.equal(find(w, { split: true }, [C.survey, C.bogo]).cost, 52 + 66)
+})
+test('問卷禮：麥香雞早晚都能用', () => {
+  const cs = [{ type: 'buyget', buy: 'mcchicken', get: ['fries-s', 'cone', 'hash'] }]
+  const am = find({ 'm-chicken': 1, hash: 1 }, {}, cs, { period: 'morning' })
+  assert.equal(am.cost, 48)
+  assert.equal(cartTotal(am, {}, cs), 48)
+  const day = find({ mcchicken: 1, 'fries-s': 1 }, {}, cs)
+  assert.equal(day.cost, 48)
+  assert.equal(cartTotal(day, {}, cs), 48)
+})
+test('早餐套餐券', () => {
+  const am = [{ type: 'amsetget', get: ['hash'] }]
+  const w = { 'm-sausage-egg': 1, nug4: 1, 'cola-m': 1, hash: 1 }
+  const r = find(w, {}, am, { period: 'morning' })
+  assert.equal(r.cost, 125)
+  assert.equal(cartTotal(r, {}, am), 125)
+  assert.equal(find({ bigmac: 1, 'fries-m': 1, 'cola-m': 1 }, {}, am).cost, 148)
+})
+test('一份套餐只能搭一張套餐券，兩份才能用兩張', () => {
+  const cs = [{ type: 'setget', get: ['fries-s'] }, { type: 'setget', get: ['cola-m'] }]
+  const line = (itemId, qty, x = {}) => ({ itemId, qty, tier: null, ...x })
+  const cart = (n) => [line('bigmac', n, { tier: 'A', drink: 'cola-m' }), line('fries-s', 1), line('cola-m', 1)]
+  const o = { split: true, onePlusOne: false }
+  assert.equal(quote(cart(1), menu, o, cs).total, 148 + 38)
+  assert.equal(quote(cart(2), menu, o, cs).total, 148 * 2)
 })
 test('滿額券要達標', () => {
   assert.equal(find({ 'dbl-qp': 2, 'fries-m': 1 }, {}, [C.spend]).cost, 264)

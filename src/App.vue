@@ -24,7 +24,7 @@ const view = ref(['menu', 'finder', 'coupons'].includes(saved.view) ? saved.view
 const sheet = ref(false)
 const wants = ref(Object.fromEntries(Object.entries(saved.wants ?? {}).filter(([id]) => id[0] === '*' || known.has(id))))
 const mine = saved.coupons ?? []
-const coupons = ref([...PRESETS.map((p) => ({ ...p, on: mine.find((c) => c.id === p.id)?.on ?? false })), ...mine.filter((c) => c.id.startsWith('u'))].filter((c) => !couponExpired(c, today)))
+const coupons = ref(PRESETS.filter((p) => !couponExpired(p, today)).map((p) => ({ ...p, on: mine.find((c) => c.id === p.id)?.on ?? false })))
 // 依台北時間預選供應時段
 const clock = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Taipei', hour: '2-digit', minute: '2-digit' })
 const period = ref(clock >= '05:00' && clock < '10:30' ? 'morning' : 'day')
@@ -33,7 +33,7 @@ const active = ref(null)
 
 watch([lines, opts, wants, coupons, view], () => {
   try {
-    localStorage.setItem(STORE, JSON.stringify({ lines: lines.value, opts: opts.value, wants: wants.value, coupons: coupons.value, view: view.value }))
+    localStorage.setItem(STORE, JSON.stringify({ lines: lines.value, opts: opts.value, wants: wants.value, coupons: coupons.value.map(({ id, on }) => ({ id, on })), view: view.value }))
   } catch { /* 無痕模式等情況存不了，不影響試算 */ }
 }, { deep: true })
 
@@ -153,7 +153,7 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
   <div class="band"><header class="top">
     <div class="brand"><h1>macal</h1><p>台灣麥當勞門市價試算．非官方</p></div>
     <nav class="views" aria-label="功能">
-      <button v-for="(n, k) in { menu: '菜單試算', finder: '幫我找最省', coupons: '優惠券' }" :key="k" type="button" :aria-current="view === k ? 'page' : null" @click="show(k)">{{ n }}</button>
+      <button v-for="(n, k) in { menu: '菜單試算', finder: '幫我找最省', coupons: '我的優惠券' }" :key="k" type="button" :aria-current="view === k ? 'page' : null" @click="show(k)">{{ n }}</button>
     </nav>
     <div v-if="view !== 'coupons'" class="tools">
       <div class="segment" role="group" aria-label="供應時段">
@@ -208,7 +208,7 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
   </div>
 
   <FinderView v-else-if="view === 'finder'" v-model:opts="opts" v-model:wants="wants" :menu="menu" :items="available" :period="period" :coupons="activeCoupons" :card-valid="cardValid" :active-opts="activeOpts" @use="usePlan" @coupons="show('coupons')" />
-  <CouponView v-else v-model="coupons" :menu="menu" :items="available" :today="today" />
+  <CouponView v-else v-model="coupons" :menu="menu" />
 
   <div v-if="sheet && view === 'menu'" class="scrim" @click="sheet = false" />
   <button v-if="count && view === 'menu' && !sheet" type="button" class="mobile-bar" @click="sheet = true"><span>{{ count }} 份</span><b>應付 ${{ result.total }}</b><span>看明細</span></button>

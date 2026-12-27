@@ -1,14 +1,18 @@
 import { bestDiscounts } from './pricing.js'
 
 /** 套用一張券會從單點品項用掉什麼、省多少。回傳所有可行用法。 */
-function uses(c, counts, menu, ctx) {
+function uses(coupon, counts, menu, ctx, used) {
+  // 早晚都賣的主餐，早餐那份也能用同一張券
+  const twin = Object.keys(counts).find((id) => counts[id] > 0 && menu[id].twin && menu[id].twin === coupon.buy)
+  const c = twin && !counts[coupon.buy] ? { ...coupon, buy: twin } : coupon
   const has = (need) => Object.entries(need).every(([id, n]) => (counts[id] || 0) >= n)
   const out = []
-  const push = (need, saved) => { if (saved > 0 && has(need)) out.push({ coupon: c, need, saved }) }
+  const push = (need, saved) => { if (saved > 0 && has(need)) out.push({ coupon, need, saved }) }
   if (c.type === 'bogo') push({ [c.buy]: 2 }, menu[c.buy].price)
   if (c.type === 'price') push({ [c.buy]: 1 }, menu[c.buy].price - c.price)
   if (c.type === 'buyget') for (const y of c.get) push(y === c.buy ? { [y]: 2 } : { [c.buy]: 1, [y]: 1 }, menu[y].price)
-  if (c.type === 'setget' && ctx.hasDaySet) for (const y of c.get) push({ [y]: 1 }, menu[y].price)
+  // 一份套餐只能搭一張套餐券
+  if (ctx.sets[c.type] > used.filter((u) => u.coupon.type === c.type).length) for (const y of c.get) push({ [y]: 1 }, menu[y].price)
   return out
 }
 
@@ -38,7 +42,7 @@ export function bestWithCoupons(counts, menu, opts, coupons, ctx) {
     if (used.length) keep(wrap(base(left, opts.split && opts.sweetCard), used))
     if (used.length && !opts.split) return
     for (let j = i; j < list.length; j++)
-      for (const u of uses(list[j], left, menu, ctx)) walk(j + 1, take(u.need, left), [...used, u])
+      for (const u of uses(list[j], left, menu, ctx, used)) walk(j + 1, take(u.need, left), [...used, u])
   }
   walk(0, counts, [])
 

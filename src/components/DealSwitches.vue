@@ -23,7 +23,7 @@ const active = computed(() => [
       <label class="check"><input v-model="opts.bigger" type="checkbox"><FoodArt id="fries-l" class="mini" /> 更便宜的話，小份可以換大份</label>
     </template>
     <label class="check"><input v-model="opts.split" type="checkbox"><FoodArt id="piggy" class="mini" /> 願意分開結帳（優惠可以疊更多）</label>
-    <button type="button" class="link start" @click="$emit('coupons')">{{ couponCount ? `已啟用 ${couponCount} 張優惠券` : '加入 APP 券或問卷禮' }}</button>
+    <button type="button" class="link start" @click="$emit('coupons')">{{ couponCount ? `已啟用 ${couponCount} 張優惠券` : '勾選我有的優惠券' }}</button>
   </div>
   </details>
 </template>

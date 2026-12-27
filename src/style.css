@@ -168,14 +168,12 @@ details[open] > summary::after { transform: rotate(-135deg); }
 #answer { scroll-margin-top: 12px; }
 #answer.busy { opacity: .55; }
 
-.coupons { max-width: 1160px; margin: auto; padding: 24px 24px 60px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 36px; align-items: start; }
-.coupon-list { list-style: none; padding: 0; margin-top: 16px; display: grid; gap: 12px; }
-.coupon-list li { display: flex; justify-content: space-between; gap: 10px; align-items: start; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+.coupons { max-width: 1160px; margin: auto; padding: 24px 24px 60px; }
+.coupon-list { list-style: none; padding: 0; margin-top: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; }
+.coupon-list li { display: flex; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+.coupon-list li:has(:checked) { background: var(--main-soft); border-color: var(--main); }
 .coupon-list b { display: block; margin: 6px 0; } .coupon-list small { margin-top: 2px; }
-.coupon-list .check { align-items: start; gap: 14px; } .coupon-list input { margin-top: 3px; }
-.coupon-list .link { flex: none; }
-.coupon-form { display: grid; gap: 18px; margin-top: 16px; }
-.coupon-form input { width: 100%; min-width: 0; height: 46px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+.coupon-list .check { flex: 1; align-items: start; gap: 14px; padding: 16px; cursor: pointer; } .coupon-list input { margin-top: 3px; }
 
 @media (max-width: 1100px) { .layout { grid-template-columns: minmax(0, 1fr) 330px; gap: 20px; } }
 

@@ -80,7 +80,7 @@ export const ITEMS = [
   day('big-arch', 'Big Arch 霸牛堡', 169, 'limited', { until: UNTIL, tiers: ['A'] }),
   m('sweet-ball', '五七地瓜球', 59, 'limited', { until: UNTIL, time: 'day' }),
   m('blueberry-pie', '藍莓卡士達雙餡派', 50, 'limited', { until: '2026-12-29', time: 'day' }),
-  m('shake', '奶昔（香草／草莓）', 69, 'limited', { time: 'day', note: '限部分門市', unsure: '價格只有一個來源' }),
+  m('shake', '奶昔（香草／草莓）', 69, 'limited', { time: 'day', note: '限部分門市', unsure: '價格可能不同，以門市為準' }),
 
   am('m-sausage-egg', '豬肉滿福堡加蛋', 60),
   am('m-sausage', '豬肉滿福堡', 50),
@@ -170,7 +170,7 @@ export const ITEMS = [
 
   m('add-ball', '五七地瓜球（套餐加購價）', 50, 'addon', { until: UNTIL, needs: 'set', time: 'day' }),
   m('add-vip', '得來速 VIP 卡 +10 元三選一', 10, 'addon', { choose: 'vip', max: 1, note: '限得來速，不限金額' }),
-  m('add-sauce', '雞塊沾醬', 7, 'addon', { unsure: '另一來源為 12 元' }),
+  m('add-sauce', '雞塊沾醬', 7, 'addon', { unsure: '價格可能不同，以門市為準' }),
   m('add-bag', '塑膠袋', 3, 'addon'),
 ]
 

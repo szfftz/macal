@@ -89,8 +89,9 @@ export function quote(lines, menu, opts = {}, coupons = []) {
   const subtotal = lines.reduce((s, l) => s + unitPrice(l, menu) * l.qty, 0)
   const counts = {}
   for (const l of lines) if (!l.tier) counts[l.itemId] = (counts[l.itemId] || 0) + l.qty
-  const hasDaySet = lines.some((l) => DAY_TIERS.some((t) => t.id === l.tier))
-  const deals = bestWithCoupons(counts, menu, opts, coupons, { subtotal, hasDaySet })
+  const setsIn = (tiers) => lines.filter((l) => tiers.some((t) => t.id === l.tier)).reduce((s, l) => s + l.qty, 0)
+  const sets = { setget: setsIn(DAY_TIERS), amsetget: setsIn(MORNING_TIERS) }
+  const deals = bestWithCoupons(counts, menu, opts, coupons, { subtotal, sets })
   return { subtotal, ...deals, total: subtotal - deals.saved }
 }
 

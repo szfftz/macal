@@ -84,6 +84,8 @@ const wing = (x, y, color, i = 0) => g(`translate(${x} ${y})`, p('M-2 15Q-4-1 12
 function fries(size) {
   const n = size + 5; const w = 28 + size * 5; const x = 48 - w / 2
   const sticks = Array.from({ length: n }, (_, i) => r(x + 1 + i * ((w - 8) / (n - 1)), 11 + ((i * 7) % 11) - size * 1.4, 6, 40, 2.4, i % 2 ? '#ffd45e' : '#f7bf3a')).join('')
+  // 小薯是白色紙袋，中薯和大薯是紅色紙盒
+  if (!size) return sticks + p('M31 33q17 5 34 0l3 34q.2 3-3 3H31q-3.2 0-3-3z', '#fffdf8', soft) + p('M28.5 62h39l.5 5q.2 3-3 3H31q-3.2 0-3-3z', CORAL) + face(48, 49, 0.95)
   const body = `M${x - 3} 34q${w / 2 + 3} 11 ${w + 6} 0l-4 32q-.5 4-4 4H${x + 5}q-3.5 0-4-4z`
   return sticks + p(body, CORAL) + p(`M${x - 3} 34q${w / 2 + 3} 11 ${w + 6} 0l-.6 5q-${w / 2 + 2.4} 11-${w + 4.8} 0z`, '#ffe3da') + face(48, 53, 0.95)
 }

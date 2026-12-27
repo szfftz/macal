@@ -75,11 +75,14 @@ export function findBest(wants, menu, opts, coupons, { period, isOpen = () => tr
         for (const a of slot(t.reds, needs, 'max')) for (const b of slot(ONE_PLUS_ONE.whites, needs, 'max')) yield { kind: 'combo', gives: [a, b], cost: t.price }
     if (st.sweetOn && st.sweet < SWEET_CARD.maxPerOrder)
       for (const a of slot(SWEET_CARD.a, needs, 'min')) for (const b of slot(SWEET_CARD.b, needs, 'max')) yield { kind: 'sweet', gives: [a, b], cost: price(a), sweet: 1 }
-    for (const [k, c] of coupons.entries()) {
+    for (const [k, coupon] of coupons.entries()) {
+      // 早晚都賣的主餐，早餐時段換成早餐那份
+      const twin = period === 'morning' && items.find((i) => i.twin && i.twin === coupon.buy)
+      const c = twin ? { ...coupon, buy: twin.id } : coupon
       if (!st.couponOn || c.type === 'spend' || st.used & (1 << k) || (!opts.split && st.used)) continue
-      const tag = { kind: 'coupon', coupon: c, bit: 1 << k }
-      if (c.type === 'setget') {
-        if (period === 'day') for (const s of allSets) if (s.kind === 'set') for (const y of c.get.filter(ok)) {
+      const tag = { kind: 'coupon', coupon, bit: 1 << k }
+      if (['setget', 'amsetget'].includes(c.type)) {
+        if (c.type === (period === 'day' ? 'setget' : 'amsetget')) for (const s of allSets) if (s.kind === 'set') for (const y of c.get.filter(ok)) {
           const b = { ...s, ...tag, gives: [...s.gives, y], free: y }
           if (useful(b)) yield b
         }
