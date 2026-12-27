@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { artOfName, CATEGORIES } from '../data/menu.js'
 import { couponTitle } from '../data/coupons.js'
-import { MAX_WANTS, WILDCARDS, planToLines } from '../lib/finder.js'
+import { WILDCARDS, planToLines } from '../lib/finder.js'
 import { periodOf, quote, tierOf } from '../lib/pricing.js'
 import BillSplit from './BillSplit.vue'
 import DealSwitches from './DealSwitches.vue'
@@ -31,9 +31,7 @@ const groups = computed(() => {
 const nameOf = (id) => WILDCARDS.find((w) => w.id === id)?.name ?? props.menu[id].name
 const artOf = (id) => WILDCARDS.find((w) => w.id === id)?.art ?? id
 const total = computed(() => Object.values(wants.value).reduce((s, n) => s + n, 0))
-const full = computed(() => total.value >= MAX_WANTS)
 function change(id, d) {
-  if (d > 0 && full.value) return
   const n = (wants.value[id] || 0) + d
   if (n > 0) wants.value[id] = n
   else delete wants.value[id]
@@ -88,11 +86,11 @@ const steps = computed(() => (plan.value?.steps ?? []).map((b) => ({ ...b, ...de
     <main>
       <template v-if="!query">
       <h2>我想吃什麼</h2>
-      <p class="hint">點選想吃的，沒有特別指定就選「都可以」。最多 {{ MAX_WANTS }} 樣。</p>
+      <p class="hint">點選想吃的，沒有特別指定就選「都可以」。</p>
       <div class="chips">
         <div v-for="w in wildcards" :key="w.id" class="chip gold" :class="{ on: wants[w.id] }">
-          <button type="button" class="hit" :disabled="full" @click="change(w.id, 1)">{{ w.name }}</button>
-          <QtyButtons :n="wants[w.id]" :name="w.name" :full="full" @minus="change(w.id, -1)" @plus="change(w.id, 1)" />
+          <button type="button" class="hit" @click="change(w.id, 1)">{{ w.name }}</button>
+          <QtyButtons :n="wants[w.id]" :name="w.name" @minus="change(w.id, -1)" @plus="change(w.id, 1)" />
         </div>
       </div>
       </template>
@@ -102,9 +100,9 @@ const steps = computed(() => (plan.value?.steps ?? []).map((b) => ({ ...b, ...de
         <div class="picks">
           <div v-for="it in g.items" :key="it.id" class="pick" :class="{ on: wants[it.id] }">
             <FoodArt :id="it.id" />
-            <button type="button" class="hit" :disabled="full" @click="change(it.id, 1)">{{ it.name }}</button>
+            <button type="button" class="hit" @click="change(it.id, 1)">{{ it.name }}</button>
             <b class="num">${{ it.price }}</b>
-            <QtyButtons :n="wants[it.id]" :name="it.name" :full="full" @minus="change(it.id, -1)" @plus="change(it.id, 1)" />
+            <QtyButtons :n="wants[it.id]" :name="it.name" @minus="change(it.id, -1)" @plus="change(it.id, 1)" />
           </div>
         </div>
       </details>
@@ -114,7 +112,7 @@ const steps = computed(() => (plan.value?.steps ?? []).map((b) => ({ ...b, ...de
     <aside id="receipt" class="panel" :class="{ open: sheet }">
       <button type="button" class="sheet-close" @click="sheet = false">收起買法</button>
       <section class="receipt" aria-label="最省買法">
-        <header><h2>最省這樣買</h2><button v-if="total" type="button" class="link" @click="emit('clear')">清空</button></header>
+        <header><h2>{{ plan?.approx ? '這樣買很省' : '最省這樣買' }}</h2><button v-if="total" type="button" class="link" @click="emit('clear')">清空</button></header>
         <p v-if="!total" class="empty"><FoodArt id="piggy" />先選想吃的，最省的買法會出現在這裡。</p>
         <div id="answer" aria-live="polite" :aria-busy="busy" :class="{ busy }">
           <p v-if="failed && !busy" class="notice">這個時段湊不出這些餐點，請切換時段或換一樣。</p>
@@ -139,7 +137,7 @@ const steps = computed(() => (plan.value?.steps ?? []).map((b) => ({ ...b, ...de
           <li v-for="(q, id) in wants" :key="id">
             <FoodArt :id="artOf(id)" />
             <div class="what">{{ nameOf(id) }}</div>
-            <QtyButtons :n="q" :name="nameOf(id)" :full="full" @minus="change(id, -1)" @plus="change(id, 1)" />
+            <QtyButtons :n="q" :name="nameOf(id)" @minus="change(id, -1)" @plus="change(id, 1)" />
           </li>
         </ul>
         </template>
@@ -148,7 +146,7 @@ const steps = computed(() => (plan.value?.steps ?? []).map((b) => ({ ...b, ...de
       </section>
     </aside>
     <button v-if="total && !sheet" type="button" class="mobile-bar" @click="sheet = true">
-      <span>{{ total }} 樣</span><b>{{ busy ? '計算中…' : plan ? `最省 $${plan.cost}` : '湊不出來' }}</b><span>看買法</span>
+      <span>{{ total }} 樣</span><b>{{ busy ? '計算中…' : plan ? `${plan.approx ? '應付' : '最省'} $${plan.cost}` : '湊不出來' }}</b><span>看買法</span>
     </button>
   </div>
 </template>

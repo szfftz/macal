@@ -17,10 +17,13 @@ const BIGGER = { fried2: ['fried1'], 'wing-s6': ['wing-s'], 'americano-gl': ['am
   'soup-l': ['soup-s'], 'cone-l': ['cone'], 'latte-l': ['latte'] }
 for (const d of ['cola', 'zero', 'sprite', 'lemon', 'black', 'green']) BIGGER[`${d}-m`] = [`${d}-s`]
 
-export const MAX_WANTS = 14
+// 完整計算的狀態數上限（約 14 樣都不同）；超過就分組算，再反覆重配
+const EXACT_STATES = 2 ** 14
+const REFINE_MS = 3000
+const states = (needs) => Object.values(needs).reduce((s, n) => s * (n + 1), 1)
 
 /** wants: { id 或 *萬用: 數量 }。回傳花費最低的買法；同價時選拿到東西較多的。 */
-export function findBest(wants, menu, opts, coupons, { period, isOpen = () => true, full = false }) {
+export function findBest(wants, menu, opts, coupons, { period, isOpen = () => true, full = false, exactStates = EXACT_STATES }) {
   const ok = (id) => menu[id] && isOpen(menu[id]) && [null, period].includes(periodOf(menu[id]))
   const items = Object.values(menu).filter((i) => ok(i.id) && !i.choose && !['addon', 'share', 'combo', 'kids'].includes(i.cat))
   const price = (id) => menu[id].price
@@ -103,6 +106,8 @@ export function findBest(wants, menu, opts, coupons, { period, isOpen = () => tr
   }
 
   const better = (a, b) => !b || a.cost < b.cost || (a.cost === b.cost && a.value > b.value)
+  let approx = false
+  let runs = 1
   function run(start, { sweetOn = false, comboOn = opts.onePlusOne, couponOn = true } = {}) {
     const memo = new Map()
     const go = (needs, used) => {
@@ -114,18 +119,55 @@ export function findBest(wants, menu, opts, coupons, { period, isOpen = () => tr
       let best = null
       for (const b of bundles(needs, { sweetOn, comboOn, couponOn, used, key })) {
         const next = { ...needs }
-        let first = false
-        for (const x of b.gives) { const n = hit(x, next); if (n) { next[n]--; if (n === keys[0]) first = true } }
-        if (!first) continue
+        const took = []
+        for (const x of b.gives) { const n = hit(x, next); if (n) { next[n]--; took.push(n) } }
+        if (!took.includes(keys[0])) continue
         const rest = go(next, used | (b.bit ?? 0))
         if (!rest) continue
-        const cand = { cost: b.cost + rest.cost, value: b.gives.reduce((s, x) => s + price(x), 0) + rest.value, steps: { b, rest: rest.steps } }
+        const cand = { cost: b.cost + rest.cost, value: b.gives.reduce((s, x) => s + price(x), 0) + rest.value, steps: { b, took, rest: rest.steps } }
         if (better(cand, best)) best = cand
       }
       memo.set(id, best)
       return best
     }
-    return go(start, 0)
+    if (states(start) <= exactStates) return go(start, 0)
+
+    approx = true
+    const list = (r) => { const out = []; for (let s = r.steps; s; s = s.rest) out.push(s); return out }
+    const count = (ids) => ids.reduce((n, id) => ({ ...n, [id]: (n[id] ?? 0) + 1 }), {})
+    const usedBy = (steps) => steps.reduce((u, s) => u | (s.b.bit ?? 0), 0)
+    // 先每幾樣一組算出可行的買法
+    const units = Object.entries(start).flatMap(([id, n]) => Array(n).fill(id))
+    const groups = Math.ceil(units.length / 8)
+    let steps = []
+    for (let g = 0; g < groups; g++) {
+      const r = go(count(units.filter((_, i) => i % groups === g)), usedBy(steps))
+      if (!r) return null
+      steps.push(...list(r))
+    }
+    // 再反覆挑幾步拆開重配，變便宜就換掉，連續多次沒進步就停
+    let seed = 7
+    const rnd = (n) => (seed = (seed * 48271) % 2147483647) % n
+    const until = performance.now() + REFINE_MS / runs
+    for (let idle = 0; idle < 30 + steps.length * 6 && performance.now() < until; idle++) {
+      const rest = [...steps]
+      const pick = []
+      const ids = []
+      while (rest.length && ids.length < 9) {
+        const [s] = rest.splice(rnd(rest.length), 1)
+        if (pick.length && ids.length + s.took.length > 10) break
+        pick.push(s); ids.push(...s.took)
+      }
+      const kept = steps.filter((s) => !pick.includes(s))
+      const r = go(count(ids), usedBy(kept))
+      const old = { cost: pick.reduce((s, x) => s + x.b.cost, 0), value: pick.reduce((s, x) => s + x.b.gives.reduce((t, y) => t + price(y), 0), 0) }
+      if (r && better(r, old)) { if (r.cost < old.cost) idle = 0; steps = [...kept, ...list(r)] }
+    }
+    return {
+      cost: steps.reduce((s, x) => s + x.b.cost, 0),
+      value: steps.reduce((s, x) => s + x.b.gives.reduce((t, y) => t + price(y), 0), 0),
+      steps: steps.reduceRight((next, s) => ({ b: s.b, took: s.took, rest: next }), null),
+    }
   }
   const unroll = (r) => { const out = []; for (let s = r.steps; s; s = s.rest) out.push(s.b); return out }
 
@@ -143,6 +185,7 @@ export function findBest(wants, menu, opts, coupons, { period, isOpen = () => tr
   // VIP 卡 +10 元需要另有消費
   if (opts.vip && total > 1)
     for (const y of ['cone', 'hash', 'fries-s'].filter(ok)) { const w = minus(y); if (w) starts.push([w, [{ kind: 'vip', gives: [y], cost: price('add-vip') }]]) }
+  runs = starts.length * (opts.sweetCard ? 2 : 1)
   for (const [w, extra] of starts) {
     // 同一筆結帳時，甜心卡、1+1、APP 券、VIP 卡不能全部疊用，分情境各算一次
     const alone = !opts.split && extra.length
@@ -167,7 +210,7 @@ export function findBest(wants, menu, opts, coupons, { period, isOpen = () => tr
   for (const b of best.steps) {
     for (const x of b.gives) { const n = hit(x, left); if (n) left[n]--; else surplus.push(menu[x].name) }
   }
-  return { ...best, singles, surplus }
+  return { ...best, singles, surplus, approx }
 }
 
 /** 把找到的買法變成購物車的品項 */

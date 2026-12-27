@@ -200,7 +200,7 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
   <div class="band"><header class="top">
     <div class="brand"><h1>macal</h1><p>非官方麥當勞門市價試算</p></div>
     <nav class="views" aria-label="功能">
-      <button v-for="(n, k) in { menu: '菜單試算', finder: '幫我找最省' }" :key="k" type="button" :aria-current="view === k ? 'page' : null" @click="show(k)">{{ n }}</button>
+      <button v-for="(n, k) in { menu: '自己點', finder: '幫我省' }" :key="k" type="button" :aria-current="view === k ? 'page' : null" @click="show(k)">{{ n }}</button>
     </nav>
     <div class="segment" role="group" aria-label="供應時段">
       <button type="button" :aria-pressed="period === 'morning'" @click="period = 'morning'">早餐</button>

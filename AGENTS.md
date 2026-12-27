@@ -51,7 +51,7 @@
 
 ## 計算規則
 
-- `src/lib/pricing.js`、`src/lib/coupons.js`：菜單試算。`src/lib/finder.js`：幫我找最省，在 Web Worker 執行。
+- `src/lib/pricing.js`、`src/lib/coupons.js`：自己點。`src/lib/finder.js`：幫我省，在 Web Worker 執行。
 - 套餐飲料：含 $38 額度，超過補差價；美式系列是固定加價（`SET_DRINK_UPGRADE`），早餐配餐規則相同。兒童餐飲料加價在 `KIDS_EXTRA`。
 - 加肉片在 `menu.js` 的 `PATTIES`，每個漢堡限一份，加了就不湊 1+1、不用券。目前只有 2024/12 的來源，拿到近期價格後更新並拿掉對話框裡的提醒。
 - 選了券但還沒折到時，`couponHints` 會算出狀態，畫面要讓人直接加入免費品項，不能默默不算。
