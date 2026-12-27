@@ -8,8 +8,10 @@ import ItemDialog from './components/ItemDialog.vue'
 import FinderView from './components/FinderView.vue'
 import FoodArt from './components/FoodArt.vue'
 import MyDeals from './components/MyDeals.vue'
+import OrderGuide from './components/OrderGuide.vue'
 import QtyButtons from './components/QtyButtons.vue'
 import Receipt from './components/Receipt.vue'
+import SiteCredit from './components/SiteCredit.vue'
 
 const STORE = 'macal-v1'
 const load = () => { try { return JSON.parse(localStorage.getItem(STORE)) ?? {} } catch { return {} } }
@@ -91,6 +93,7 @@ function changeQty(line, d) {
   line.qty += d
   if (line.qty <= 0) lines.value = lines.value.filter((l) => l !== line)
 }
+const guide = ref(false)
 const editing = ref(null)
 function edit(line) { editing.value = line; active.value = menu[line.itemId] }
 function save(line) {
@@ -244,11 +247,12 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
       <footer class="about">
         <p v-if="activeOpts.sweetCard">甜心卡：買A區任一項，免費送B區任一項。不限組數，但同一筆不能和 1+1 併用，試算會自動挑最省的配法。</p>
         <p>價格整理於 {{ DATA_DATE }}，由多個公開網站交叉比對，並非官方價目表。實際售價、供應品項與優惠規則以門市為準，不含歡樂送與外送平台價格。</p>
+        <SiteCredit />
       </footer>
     </main>
     <aside id="receipt" :class="{ open: sheet }">
       <button type="button" class="sheet-close" @click="sheet = false">收起明細</button>
-      <Receipt v-model:opts="opts" :lines="lines" :menu="menu" :result="result" :suggestion="suggestion" :notices="notices" :hints="hints" :coupons="activeCoupons" @add="(id) => addOne(menu[id])" @qty="changeQty" @edit="edit" @clear="clearLines" @apply="applySuggestion" />
+      <Receipt v-model:opts="opts" :lines="lines" :menu="menu" :result="result" :suggestion="suggestion" :notices="notices" :hints="hints" :coupons="activeCoupons" @add="(id) => addOne(menu[id])" @qty="changeQty" @guide="guide = true" @edit="edit" @clear="clearLines" @apply="applySuggestion" />
     </aside>
   </div>
 
@@ -256,6 +260,7 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
 
   <div v-if="sheet" class="scrim" @click="sheet = false" />
   <button v-if="count && view === 'menu' && !sheet" type="button" class="mobile-bar" @click="sheet = true"><span>{{ count }} 份</span><b>應付 ${{ result.total }}</b><span>{{ hints.some((h) => h.state === 'add') ? '可加免費餐點' : '看明細' }}</span></button>
+  <OrderGuide v-if="guide" :lines="lines" :menu="menu" :result="result" :split="opts.split" :app="opts.app" @close="guide = false" />
   <ItemDialog v-if="active" :key="active.id" :item="active" :line="editing" :menu="menu" @add="save" @close="active = editing = null" />
   <p v-if="undo" class="toast" role="status">已清空<button type="button" @click="undo()">復原</button></p>
 </template>

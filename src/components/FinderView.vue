@@ -2,11 +2,13 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { artOfName, CATEGORIES } from '../data/menu.js'
 import { couponTitle } from '../data/coupons.js'
-import { MAX_WANTS, WILDCARDS } from '../lib/finder.js'
-import { periodOf, tierOf } from '../lib/pricing.js'
+import { MAX_WANTS, WILDCARDS, planToLines } from '../lib/finder.js'
+import { periodOf, quote, tierOf } from '../lib/pricing.js'
+import BillSplit from './BillSplit.vue'
 import DealSwitches from './DealSwitches.vue'
 import FoodArt from './FoodArt.vue'
 import QtyButtons from './QtyButtons.vue'
+import SiteCredit from './SiteCredit.vue'
 
 const props = defineProps({ menu: Object, items: Array, period: String, query: String, coupons: Array, activeOpts: Object })
 const opts = defineModel('opts', { type: Object })
@@ -72,6 +74,12 @@ function describe(b) {
   }
   return { title: b.gives.map(n).join('＋') }
 }
+// 換成點餐單後的樣子，用來列出怎麼分開結帳
+const cart = computed(() => {
+  if (!plan.value || !opts.value.split) return null
+  const lines = planToLines(plan.value)
+  return { lines, result: quote(lines, props.menu, props.activeOpts, props.coupons) }
+})
 const steps = computed(() => (plan.value?.steps ?? []).map((b) => ({ ...b, ...describe(b), tag: KIND[b.kind] })).sort((a, b) => b.cost - a.cost))
 </script>
 
@@ -100,6 +108,7 @@ const steps = computed(() => (plan.value?.steps ?? []).map((b) => ({ ...b, ...de
           </div>
         </div>
       </details>
+      <footer class="about"><SiteCredit /></footer>
     </main>
 
     <aside id="receipt" class="panel" :class="{ open: sheet }">
@@ -119,6 +128,7 @@ const steps = computed(() => (plan.value?.steps ?? []).map((b) => ({ ...b, ...de
               <div v-if="plan.singles > plan.cost" class="off"><dt>省下</dt><dd>${{ plan.singles - plan.cost }}</dd></div>
               <div class="total"><dt>應付</dt><dd>${{ plan.cost }}</dd></div>
             </dl>
+            <BillSplit v-if="cart" v-bind="cart" :menu="menu" :split="opts.split" />
             <button type="button" class="primary block" :disabled="busy" @click="emit('use', plan)">換成這份點餐單</button>
           </template>
           <p v-else-if="busy" class="empty">計算中…</p>

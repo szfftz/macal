@@ -2,6 +2,7 @@
 import { couponArts, couponTitle } from '../data/coupons.js'
 import { artOfName, hasOptions, pattyOf } from '../data/menu.js'
 import { sideItems, tierOf, unitPrice } from '../lib/pricing.js'
+import BillSplit from './BillSplit.vue'
 import CouponStatus from './CouponStatus.vue'
 import DealSwitches from './DealSwitches.vue'
 import FoodArt from './FoodArt.vue'
@@ -9,7 +10,7 @@ import QtyButtons from './QtyButtons.vue'
 
 defineProps({ lines: Array, menu: Object, result: Object, suggestion: Object, notices: Array, hints: Array, coupons: Array })
 const opts = defineModel('opts', { type: Object })
-const emit = defineEmits(['qty', 'clear', 'apply', 'add', 'edit'])
+const emit = defineEmits(['qty', 'clear', 'apply', 'add', 'edit', 'guide'])
 
 // 套餐或組合裡的東西
 function parts(l) {
@@ -53,6 +54,8 @@ function detail(l, menu) {
       <button type="button" @click="emit('apply')">套用</button>
     </div>
 
+    <BillSplit :lines="lines" :menu="menu" :result="result" :split="opts.split" />
+    <div class="pay">
     <dl class="sum" aria-live="polite">
       <div><dt>原價</dt><dd>${{ result.subtotal }}</dd></div>
       <div v-for="(p, i) in result.sweet" :key="'s' + i" class="off">
@@ -66,5 +69,7 @@ function detail(l, menu) {
       </div>
       <div class="total"><dt>應付</dt><dd>${{ result.total }}</dd></div>
     </dl>
+    <button v-if="lines.length" type="button" class="primary block" @click="emit('guide')">照著點餐</button>
+    </div>
   </section>
 </template>
