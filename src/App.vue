@@ -4,7 +4,7 @@ import { CATEGORIES, DATA_DATE, ITEMS, SET_DRINKS, SWEET_CARD, hasOptions } from
 import { PRESETS, couponActive, couponExpired } from './data/coupons.js'
 import { planToLines } from './lib/finder.js'
 import { comparePay } from './lib/guide.js'
-import { couponHints, couponUsable, isAvailable, isListed, suggestSet, sweetCardValid, tiersFor, warnings } from './lib/pricing.js'
+import { couponHints, couponUsable, usableOpts, isAvailable, isListed, suggestSet, sweetCardValid, tiersFor, warnings } from './lib/pricing.js'
 import ItemDialog from './components/ItemDialog.vue'
 import FinderView from './components/FinderView.vue'
 import FoodArt from './components/FoodArt.vue'
@@ -42,7 +42,7 @@ watch([lines, opts, wants, coupons, view], () => {
 
 const menu = Object.fromEntries(ITEMS.map((i) => [i.id, i]))
 const cardValid = sweetCardValid(today)
-const activeOpts = computed(() => ({ ...opts.value, sweetCard: opts.value.sweetCard && cardValid }))
+const activeOpts = computed(() => usableOpts(opts.value, today, period.value))
 // 這個時段用不到的券不能選，也不列入計算；勾選會留著，換時段就恢復
 const usable = computed(() => coupons.value.filter((c) => couponUsable(c, menu, period.value)).map((c) => c.id))
 const activeCoupons = computed(() => (opts.value.app ? coupons.value.filter((c) => couponActive(c, today) && usable.value.includes(c.id)) : []))
@@ -64,7 +64,7 @@ const sections = computed(() => {
     if (c.id !== 'sweet')
       return { ...c, groups: [{ id: c.id, items: pickItems((i) => i.cat === c.id && (q ? isListed(i, period.value) && i.name.toLowerCase().includes(q) : fits(i.time))) }] }
     if (q || !activeOpts.value.sweetCard) return { ...c, groups: [] } // 沒勾甜心卡不顯示；搜尋時不重複列出
-    const zoneItems = (ids) => pickItems((i) => ids.includes(i.id) && fits(i.time))
+    const zoneItems = (ids) => pickItems((i) => ids.includes(i.id) && isListed(i, period.value) && fits(i.time))
     return { ...c, groups: [
       { id: 'sweet-a', title: '甜心卡A區', hint: '買一項', items: zoneItems(SWEET_CARD.a) },
       { id: 'sweet-b', title: '甜心卡B區', hint: '免費送一項', items: zoneItems(SWEET_CARD.b) },

@@ -83,6 +83,21 @@ test('VIP 卡要有其他消費', () => {
   assert.equal(find({ cone: 1 }, { vip: true }).cost, 18)
   assert.equal(find({ bigmac: 1, 'fries-s': 1 }, { vip: true }).cost, 88)
 })
+test('分開結帳時 VIP 那筆要有沒套優惠的餐點', () => {
+  const w = { mcchicken: 1, 'cola-s': 1, 'fries-s': 1 }
+  const r = find(w, { vip: true, split: true })
+  assert.equal(r.cost, 90); assert.equal(cartTotal(r, { vip: true, split: true }, []), 90)
+  assert.equal(find({ ...w, 'apple-pie': 1 }, { vip: true, split: true }).cost, 100)
+})
+test('套餐券和地瓜球加購可以一起用', () => {
+  const r = find({ bigmac: 1, 'fries-m': 1, 'cola-m': 1, 'fries-s': 1, 'sweet-ball': 1 }, {}, [{ type: 'setget', get: ['fries-s'] }])
+  assert.equal(r.cost, 198); assert.equal(cartTotal(r, {}, [{ type: 'setget', get: ['fries-s'] }]), 198)
+})
+test('早餐時段：雞塊能用甜心卡，也能大份抵小份', () => {
+  const am = { period: 'morning' }
+  assert.equal(find({ 'm-nug6': 1, hash: 1 }, { sweetCard: true }, [], am).cost, 68)
+  assert.equal(find({ nug4: 1, hash: 1, 'cola-m': 1 }, {}, [], am).cost, 113)
+})
 test('都可以與早餐', () => {
   assert.equal(find({ '*burger': 1, '*drink': 1 }).cost, 50)
   assert.equal(find({ 'm-sausage-egg': 1, hash: 1, 'cola-m': 1 }, {}, [], { period: 'morning' }).cost, 105)

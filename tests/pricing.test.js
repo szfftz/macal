@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { CHOICES, artOfName, ITEMS, SWEET_CARD, ONE_PLUS_ONE, SET_DRINKS, MORNING_DRINKS, CATEGORIES } from '../src/data/menu.js'
-import { unitPrice, quote, bestDiscounts, suggestSet, warnings, isAvailable, sweetCardValid, couponUsable } from '../src/lib/pricing.js'
+import { unitPrice, quote, bestDiscounts, suggestSet, warnings, isAvailable, sweetCardValid, couponUsable, usableOpts } from '../src/lib/pricing.js'
 import { hasArt, artFor } from '../src/lib/art.js'
 import { WILDCARDS } from '../src/lib/finder.js'
 
@@ -119,7 +119,30 @@ test('同一筆結帳甜心卡與 1+1 擇一，分開結帳可以都用', () => 
 test('用 VIP 卡時不疊其他優惠', () => {
   const lines = [L('mcchicken'), L('cola-s'), L('add-vip')]
   assert.equal(quote(lines, menu, both).total, 91)
-  assert.equal(quote(lines, menu, { ...both, split: true }).total, 60)
+  // 分開結帳時 VIP 那筆也要有其他消費，不能只付 10 元
+  assert.equal(quote(lines, menu, { ...both, split: true }).total, 91)
+  assert.equal(quote([...lines, L('apple-pie')], menu, { ...both, split: true }).total, 100)
+  assert.equal(quote([...lines, L('bigmac', 1, { tier: 'A', drink: 'cola-m' })], menu, { ...both, split: true }).total, 208)
+  assert.equal(warnings([L('add-vip')], menu).length, 1)
+  assert.equal(warnings(lines, menu).length, 0)
+})
+
+test('依時段與日期決定能用的優惠', () => {
+  const at = (today, period) => usableOpts(both, today, period)
+  const lines = [L('nug4'), L('cola-s')]
+  assert.equal(quote(lines, menu, at('2026-12-28', 'day')).total, 50)
+  assert.equal(quote(lines, menu, at('2026-12-28', 'morning')).total, 81)
+  assert.deepEqual(at('2027-04-01', 'day'), { sweetCard: false, onePlusOne: true })
+})
+
+test('早餐時段的麥克雞塊也能用甜心卡', () => {
+  assert.equal(quote([L('m-nug6'), L('hash')], menu, { sweetCard: true }).total, 68)
+  for (const i of ITEMS.filter((x) => x.twin)) assert.equal(SWEET_CARD.a.includes(i.id), SWEET_CARD.a.includes(i.twin), i.id)
+})
+
+test('早晚兩份麥香雞都在時，問卷禮用最省的那份', () => {
+  const lines = ['fries-s', 'm-chicken', 'cola-s', 'cola-s', 'mcchicken', 'cone'].map((id) => L(id))
+  assert.equal(quote(lines, menu, { onePlusOne: true }, [{ id: 'a', type: 'buyget', buy: 'mcchicken', get: ['fries-s', 'cone', 'hash'] }]).total, 148)
 })
 
 test('套餐建議', () => {

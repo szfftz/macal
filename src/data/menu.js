@@ -163,7 +163,7 @@ export const ITEMS = [
 
   m('americano', '經典美式（冰／熱）', 50, 'coffee'),
   m('americano-g', '金選美式（冰／熱）', 60, 'coffee'),
-  m('americano-gl', '金選美式（大，冰）', 70, 'coffee'),
+  m('americano-gl', '金選美式（大，冰）', 70, 'coffee', { unsure: '價格可能不同，以門市為準' }),
   m('latte', '經典那堤（中，冰／熱）', 77, 'coffee'),
   m('latte-l', '經典那堤（大，冰／熱）', 92, 'coffee', { unsure: '有些門市可能沒賣' }),
   m('latte-g', '金選那堤（冰／熱）', 87, 'coffee'),
@@ -200,7 +200,7 @@ export const SWEET_CARD = {
   from: '2026-03-18',
   until: '2027-03-31',
   a: ['latte-g', 'americano-g', 'latte', 'capp-ice', 'capp-hot', 'americano', 'honey-tea', 'honey-milk', 'caramel-milk',
-    'milktea-ice', 'cola-m', 'zero-m', 'sprite-m', 'lemon-m', 'black-m', 'green-m', 'nug4', 'nug6', 'nug10', 'fries-l',
+    'milktea-ice', 'cola-m', 'zero-m', 'sprite-m', 'lemon-m', 'black-m', 'green-m', 'nug4', 'nug6', 'nug10', 'm-nug6', 'm-nug10', 'fries-l',
     'soup-l', 'oreo', 'oreo2'],
   b: ['americano', 'cola-m', 'zero-m', 'sprite-m', 'lemon-m', 'black-m', 'green-m', 'hash', 'fries-s', 'cone', 'tea-hot', 'milktea-hot'],
 }

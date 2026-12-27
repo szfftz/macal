@@ -2,15 +2,17 @@ import { bestDiscounts } from './pricing.js'
 
 /** 套用一張券會從單點品項用掉什麼、省多少。回傳所有可行用法。 */
 function uses(coupon, counts, menu, ctx, used) {
+  const c = coupon
   // 早晚都賣的主餐，早餐那份也能用同一張券
-  const twin = Object.keys(counts).find((id) => counts[id] > 0 && menu[id].twin && menu[id].twin === coupon.buy)
-  const c = twin && !counts[coupon.buy] ? { ...coupon, buy: twin } : coupon
+  const buys = [c.buy, ...Object.keys(counts).filter((id) => counts[id] > 0 && menu[id].twin && menu[id].twin === c.buy)]
   const has = (need) => Object.entries(need).every(([id, n]) => (counts[id] || 0) >= n)
   const out = []
   const push = (need, saved) => { if (saved > 0 && has(need)) out.push({ coupon, need, saved }) }
-  if (c.type === 'bogo') push({ [c.buy]: 2 }, menu[c.buy].price)
-  if (c.type === 'price') push({ [c.buy]: 1 }, menu[c.buy].price - c.price)
-  if (c.type === 'buyget') for (const y of c.get) push(y === c.buy ? { [y]: 2 } : { [c.buy]: 1, [y]: 1 }, menu[y].price)
+  for (const buy of buys) {
+    if (c.type === 'bogo') push({ [buy]: 2 }, menu[buy].price)
+    if (c.type === 'price') push({ [buy]: 1 }, menu[buy].price - c.price)
+    if (c.type === 'buyget') for (const y of c.get) push(y === buy ? { [y]: 2 } : { [buy]: 1, [y]: 1 }, menu[y].price)
+  }
   // 一份套餐只能搭一張套餐券
   if (ctx.sets[c.type] > used.filter((u) => u.coupon.type === c.type).length) for (const y of c.get) push({ [y]: 1 }, menu[y].price)
   return out
@@ -20,8 +22,21 @@ function uses(coupon, counts, menu, ctx, used) {
  * 單點品項的最省折扣（甜心卡、1+1、APP 券）。
  * 同一筆結帳：甜心卡與 1+1 擇一；APP 券限一張且不與甜心卡併用；用了 VIP 卡就不能再用其他優惠。
  * split 代表願意分開結帳，每張券仍只能用一次。
+
+ * 分開結帳又用 VIP 卡時，VIP 那筆要有其他消費，所以留一樣（單點或一份套餐）不套優惠。
  */
 export function bestWithCoupons(counts, menu, opts, coupons, ctx) {
+  if (!opts.split || !counts['add-vip'] || ctx.patty) return solve(counts, menu, opts, coupons, ctx)
+  // 滿額券的門檻會被 VIP 那筆分走，不一起算
+  const list = coupons.filter((c) => c.type !== 'spend')
+  const tries = [
+    ...Object.keys(counts).filter((id) => counts[id] > 0 && menu[id].cat !== 'addon').map((id) => [{ ...counts, [id]: counts[id] - 1 }, ctx]),
+    ...Object.keys(ctx.sets).filter((t) => ctx.sets[t] > 0).map((t) => [counts, { ...ctx, sets: { ...ctx.sets, [t]: ctx.sets[t] - 1 } }]),
+  ]
+  return tries.map(([c, x]) => solve(c, menu, opts, list, x)).reduce((a, b) => (b.saved > a.saved ? b : a), { sweet: [], combos: [], coupons: [], saved: 0 })
+}
+
+function solve(counts, menu, opts, coupons, ctx) {
   const base = (c, sweetCard) => {
     if (opts.split || !sweetCard) return bestDiscounts(c, menu, { sweetCard, onePlusOne: opts.onePlusOne })
     const card = bestDiscounts(c, menu, { sweetCard: true, onePlusOne: false })

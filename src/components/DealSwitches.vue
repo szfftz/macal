@@ -11,7 +11,7 @@ const active = computed(() => [
   <details class="deals">
   <summary>其他優惠<small>{{ active }}</small></summary>
   <div class="switches">
-    <label class="check"><input v-model="opts.onePlusOne" type="checkbox">單點可湊 1+1</label>
+    <label class="check"><input v-model="opts.onePlusOne" type="checkbox">單點可湊 1+1（10:30 後）</label>
     <template v-if="finder">
       <label class="check"><input v-model="opts.vip" type="checkbox">有得來速 VIP 卡（走得來速）</label>
       <label class="check"><input v-model="opts.bigger" type="checkbox">更便宜的話，小份可以換大份</label>

@@ -21,6 +21,8 @@ export function couponPeriod(c, menu) {
 /** 目前時段能不能用 */
 export const couponUsable = (c, menu, period) => [null, period].includes(couponPeriod(c, menu))
 export const isAvailable = (item, today) => !item.until || today <= item.until
+/** 這一天、這個時段真的能用的優惠：甜心卡看期限，1+1 只有 10:30 後 */
+export const usableOpts = (opts, today, period) => ({ ...opts, sweetCard: opts.sweetCard && sweetCardValid(today), onePlusOne: opts.onePlusOne && period === 'day' })
 export const sweetCardValid = (today) => today >= SWEET_CARD.from && today <= SWEET_CARD.until
 
 export function tiersFor(item) {
@@ -101,7 +103,8 @@ export function quote(lines, menu, opts = {}, coupons = []) {
   for (const l of lines) if (!l.tier && !l.patty) counts[l.itemId] = (counts[l.itemId] || 0) + l.qty
   const setsIn = (tiers) => lines.filter((l) => tiers.some((t) => t.id === l.tier)).reduce((s, l) => s + l.qty, 0)
   const sets = { setget: setsIn(DAY_TIERS), amsetget: setsIn(MORNING_TIERS) }
-  const deals = bestWithCoupons(counts, menu, opts, coupons, { subtotal, sets })
+  const patty = lines.some((l) => l.patty && !l.tier)
+  const deals = bestWithCoupons(counts, menu, opts, coupons, { subtotal, sets, patty })
   return { subtotal, ...deals, total: subtotal - deals.saved }
 }
 
@@ -157,5 +160,6 @@ export function warnings(lines, menu) {
   const sets = lines.filter((l) => DAY_TIERS.some((t) => t.id === l.tier) || ['share', 'kids'].includes(menu[l.itemId].cat)).reduce((s, l) => s + l.qty, 0)
   const addons = lines.filter((l) => menu[l.itemId].needs === 'set').reduce((s, l) => s + l.qty, 0)
   if (addons > sets) out.push('地瓜球加購價限超值全餐、分享盒或兒童餐，每份加購一份。')
+  if (lines.some((l) => l.itemId === 'add-vip') && lines.every((l) => menu[l.itemId].cat === 'addon')) out.push('VIP 卡加 10 元要搭配其他餐點。')
   return out
 }
