@@ -112,10 +112,7 @@ const showAnswer = () => document.getElementById('answer').scrollIntoView({
           <li v-for="(q, id) in wants" :key="id">
             <FoodArt :id="artOf(id)" />
             <div class="what">{{ nameOf(id) }}</div>
-            <div class="stepper small">
-              <button type="button" :aria-label="`減少 ${nameOf(id)}`" @click="change(id, -1)">−</button><output>{{ q }}</output>
-              <button type="button" :aria-label="`增加 ${nameOf(id)}`" :disabled="full" @click="change(id, 1)">+</button>
-            </div>
+            <QtyButtons :n="q" :name="nameOf(id)" :full="full" @minus="change(id, -1)" @plus="change(id, 1)" />
           </li>
         </ul>
         <DealSwitches v-model="opts" finder :card-valid="cardValid" :coupon-count="coupons.length" @coupons="emit('coupons')" />

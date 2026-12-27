@@ -1,12 +1,19 @@
 <script setup>
+import { computed } from 'vue'
 import { SWEET_CARD } from '../data/menu.js'
 import FoodArt from './FoodArt.vue'
-defineProps({ cardValid: Boolean, couponCount: Number, finder: Boolean })
+const props = defineProps({ cardValid: Boolean, couponCount: Number, finder: Boolean })
 const opts = defineModel({ type: Object })
 defineEmits(['coupons'])
+const active = computed(() => [
+  opts.value.sweetCard && props.cardValid && '甜心卡', opts.value.onePlusOne && '1+1', props.finder && opts.value.vip && 'VIP 卡',
+  opts.value.split && '分開結帳', props.couponCount && `${props.couponCount} 張券`,
+].filter(Boolean).join('、') || '未使用')
 </script>
 
 <template>
+  <details class="deals">
+  <summary>優惠設定<small>{{ active }}</small></summary>
   <div class="switches">
     <label class="check"><input v-model="opts.sweetCard" type="checkbox" :disabled="!cardValid"><FoodArt id="sweet-card" class="mini" /> 使用甜心卡（買A區送B區）</label>
     <p v-if="!cardValid" class="hint">甜心卡效期 {{ SWEET_CARD.from }} 至 {{ SWEET_CARD.until }}，今天不能用。</p>
@@ -18,4 +25,5 @@ defineEmits(['coupons'])
     <label class="check"><input v-model="opts.split" type="checkbox"><FoodArt id="piggy" class="mini" /> 願意分開結帳（優惠可以疊更多）</label>
     <button type="button" class="link start" @click="$emit('coupons')">{{ couponCount ? `已啟用 ${couponCount} 張優惠券` : '加入 APP 券或問卷禮' }}</button>
   </div>
+  </details>
 </template>

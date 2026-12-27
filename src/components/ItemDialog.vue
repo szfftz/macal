@@ -50,7 +50,7 @@ function submit() {
           <legend>單點或套餐</legend>
           <label class="option">
             <input v-model="form.tier" type="radio" name="tier" :value="null">
-            <span>單點<span class="minis"><FoodArt :id="item.id" class="mini" /></span></span><b>${{ item.price }}</b>
+            <span>單點</span><b>${{ item.price }}</b>
           </label>
           <label v-for="t in tiers" :key="t.id" class="option">
             <input v-model="form.tier" type="radio" name="tier" :value="t.id">
