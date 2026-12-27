@@ -1,5 +1,5 @@
 import { DAY_TIERS, LARGE_FRIES_UPGRADE, MORNING_DRINKS, ONE_PLUS_ONE, SET_DRINKS, SWEET_CARD } from '../data/menu.js'
-import { drinkSurcharge, tiersFor } from './pricing.js'
+import { drinkSurcharge, periodOf, tiersFor } from './pricing.js'
 
 // 「都可以」的願望，彼此不重疊
 export const WILDCARDS = [
@@ -17,7 +17,6 @@ const BIGGER = { fried2: ['fried1'], 'wing-s6': ['wing-s'], 'americano-gl': ['am
   'soup-l': ['soup-s'], 'cone-l': ['cone'], 'latte-l': ['latte'] }
 for (const d of ['cola', 'zero', 'sprite', 'lemon', 'black', 'green']) BIGGER[`${d}-m`] = [`${d}-s`]
 
-export const periodOf = (i) => i.time ?? (i.set === 'day' ? 'day' : null)
 export const MAX_WANTS = 14
 
 /** wants: { id 或 *萬用: 數量 }。回傳花費最低的買法；同價時選拿到東西較多的。 */

@@ -9,7 +9,7 @@ const props = defineProps({ menu: Object, items: Array, today: String })
 const coupons = defineModel({ type: Array })
 const error = ref('')
 
-const sellable = computed(() => props.items.filter((i) => !i.choose && !['addon', 'combo', 'kids'].includes(i.cat)))
+const sellable = computed(() => props.items.filter((i) => !i.choose && !i.twin && !['addon', 'combo', 'kids'].includes(i.cat)))
 const groups = computed(() => CATEGORIES.map((c) => ({ ...c, items: sellable.value.filter((i) => i.cat === c.id) })).filter((c) => c.items.length))
 const itemGroups = computed(() => groups.value.map((c) => ({ name: c.name, options: c.items.map((i) => ({ value: i.id, name: i.name, art: i.id, extra: `$${i.price}` })) })))
 const typeGroups = [{ options: Object.entries(COUPON_TYPES).map(([value, name]) => ({ value, name })) }]

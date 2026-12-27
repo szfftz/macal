@@ -1,11 +1,17 @@
 import {
-  DAY_TIERS, MORNING_TIERS, SET_DRINK_CREDIT, LARGE_FRIES_UPGRADE, ONE_PLUS_ONE, SWEET_CARD,
+  DAY_TIERS, ITEMS, MORNING_TIERS, SET_DRINK_CREDIT, LARGE_FRIES_UPGRADE, ONE_PLUS_ONE, SWEET_CARD,
 } from '../data/menu.js'
 import { bestWithCoupons } from './coupons.js'
 
 const TIERS = [...DAY_TIERS, ...MORNING_TIERS]
 export const tierOf = (id) => TIERS.find((t) => t.id === id)
 
+export const periodOf = (i) => i.time ?? (i.set === 'day' ? 'day' : null)
+const twins = new Set(ITEMS.flatMap((i) => (i.twin ? [i.id, i.twin] : [])))
+/** 兩個時段都買得到 */
+export const allDay = (i) => twins.has(i.id) || !periodOf(i)
+/** 同一項有早餐與 10:30 後兩份時，只列目前時段那份 */
+export const isListed = (i, period) => !twins.has(i.id) || periodOf(i) === period
 export const isAvailable = (item, today) => !item.until || today <= item.until
 export const sweetCardValid = (today) => today >= SWEET_CARD.from && today <= SWEET_CARD.until
 
@@ -107,7 +113,7 @@ export function suggestSet(lines, menu, opts, setDrinks, coupons = []) {
 
 export function warnings(lines, menu) {
   const out = []
-  const times = new Set(lines.map((l) => menu[l.itemId].time).filter(Boolean))
+  const times = new Set(lines.map((l) => (allDay(menu[l.itemId]) && !l.tier ? null : periodOf(menu[l.itemId]))).filter(Boolean))
   if (times.size > 1) out.push('餐點混了早餐與 10:30 後供應的品項，可能無法同一次點到。')
   const sets = lines.filter((l) => l.tier).reduce((s, l) => s + l.qty, 0)
   const addons = lines.filter((l) => menu[l.itemId].needs === 'set').reduce((s, l) => s + l.qty, 0)

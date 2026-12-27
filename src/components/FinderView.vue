@@ -2,10 +2,11 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { artOfName, CATEGORIES } from '../data/menu.js'
 import { couponTitle } from '../data/coupons.js'
-import { MAX_WANTS, WILDCARDS, periodOf } from '../lib/finder.js'
-import { tierOf } from '../lib/pricing.js'
+import { MAX_WANTS, WILDCARDS } from '../lib/finder.js'
+import { periodOf, tierOf } from '../lib/pricing.js'
 import DealSwitches from './DealSwitches.vue'
 import FoodArt from './FoodArt.vue'
+import QtyButtons from './QtyButtons.vue'
 
 const props = defineProps({ menu: Object, items: Array, period: String, coupons: Array, cardValid: Boolean, activeOpts: Object })
 const opts = defineModel('opts', { type: Object })
@@ -83,18 +84,22 @@ const showAnswer = () => document.getElementById('answer').scrollIntoView({
       <h2>我想吃什麼</h2>
       <p class="hint">點選想吃的，沒有特別指定就選「都可以」。最多 {{ MAX_WANTS }} 樣。</p>
       <div class="chips">
-        <button v-for="w in wildcards" :key="w.id" type="button" class="chip gold" :class="{ on: wants[w.id] }" :disabled="full" @click="change(w.id, 1)">
-          {{ w.name }}<b v-if="wants[w.id]"> ×{{ wants[w.id] }}</b>
-        </button>
+        <div v-for="w in wildcards" :key="w.id" class="chip gold" :class="{ on: wants[w.id] }">
+          <button type="button" class="hit" :disabled="full" @click="change(w.id, 1)">{{ w.name }}</button>
+          <QtyButtons :n="wants[w.id]" :name="w.name" :full="full" @minus="change(w.id, -1)" @plus="change(w.id, 1)" />
+        </div>
       </div>
       <input v-model="query" type="search" class="wide" placeholder="搜尋指定餐點" aria-label="搜尋指定餐點">
       <p v-if="!groups.length" class="empty">找不到「{{ query }}」，換個關鍵字試試。</p>
       <details v-for="(g, i) in groups" :key="g.id + !!query" :open="!!query || i === 0">
         <summary>{{ g.name }}</summary>
         <div class="picks">
-          <button v-for="it in g.items" :key="it.id" type="button" class="pick" :class="{ on: wants[it.id] }" :disabled="full" @click="change(it.id, 1)">
-            <FoodArt :id="it.id" /><span>{{ it.name }}</span><b v-if="wants[it.id]">×{{ wants[it.id] }}</b>
-          </button>
+          <div v-for="it in g.items" :key="it.id" class="pick" :class="{ on: wants[it.id] }">
+            <FoodArt :id="it.id" />
+            <button type="button" class="hit" :disabled="full" @click="change(it.id, 1)">{{ it.name }}</button>
+            <b class="num">${{ it.price }}</b>
+            <QtyButtons :n="wants[it.id]" :name="it.name" :full="full" @minus="change(it.id, -1)" @plus="change(it.id, 1)" />
+          </div>
         </div>
       </details>
     </main>

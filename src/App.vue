@@ -3,11 +3,12 @@ import { computed, onBeforeUnmount, ref, watch, watchEffect } from 'vue'
 import { CATEGORIES, DATA_DATE, ITEMS, SET_DRINKS, SWEET_CARD } from './data/menu.js'
 import { PRESETS, couponActive, couponExpired } from './data/coupons.js'
 import { planToLines } from './lib/finder.js'
-import { isAvailable, quote, suggestSet, sweetCardValid, warnings } from './lib/pricing.js'
+import { allDay, isAvailable, isListed, quote, suggestSet, sweetCardValid, tiersFor, warnings } from './lib/pricing.js'
 import ItemDialog from './components/ItemDialog.vue'
 import CouponView from './components/CouponView.vue'
 import FinderView from './components/FinderView.vue'
 import FoodArt from './components/FoodArt.vue'
+import QtyButtons from './components/QtyButtons.vue'
 import Receipt from './components/Receipt.vue'
 
 const STORE = 'macal-v1'
@@ -51,14 +52,14 @@ const sections = computed(() => {
   const pickItems = (test) => available.filter(test)
   return CATEGORIES.filter((c) => q || fits(c.period)).map((c) => {
     if (c.id !== 'sweet')
-      return { ...c, groups: [{ id: c.id, items: pickItems((i) => i.cat === c.id && (q ? i.name.toLowerCase().includes(q) : fits(i.time))) }] }
+      return { ...c, groups: [{ id: c.id, items: pickItems((i) => i.cat === c.id && (q ? isListed(i, period.value) && i.name.toLowerCase().includes(q) : fits(i.time))) }] }
     if (q || !activeOpts.value.sweetCard) return { ...c, groups: [] } // 沒勾甜心卡不顯示；搜尋時不重複列出
     const zoneItems = (ids) => pickItems((i) => ids.includes(i.id) && fits(i.time))
     return { ...c, groups: [
       { id: 'sweet-a', title: '甜心卡A區', hint: '買一項', items: zoneItems(SWEET_CARD.a) },
       { id: 'sweet-b', title: '甜心卡B區', hint: '免費送一項', items: zoneItems(SWEET_CARD.b) },
     ] }
-  }).filter((c) => c.groups.some((g) => g.items.length))
+  }).filter((c) => c.groups.some((g) => g.items.length)).map((c) => ({ ...c, allDay: c.groups.every((g) => g.items.every(allDay)) }))
 })
 
 const lineKey = (l) => JSON.stringify([l.itemId, l.tier, l.drink, l.largeFries, l.choices])
@@ -72,8 +73,17 @@ function add(line, list = lines.value) {
 }
 function pick(item) {
   if (item.set || item.choose) active.value = item
-  else add({ itemId: item.id, qty: 1, tier: null, drink: null, largeFries: false, choices: null })
+  else addOne(item)
 }
+const addOne = (item) => add({ itemId: item.id, qty: 1, tier: null, drink: null, largeFries: false, choices: null })
+// 「+」：點過的照上次的配法再加一份，沒點過的加單點
+function plus(item) {
+  const last = lines.value.findLast((l) => l.itemId === item.id)
+  if (last) changeQty(last, 1)
+  else if (item.choose) active.value = item
+  else addOne(item)
+}
+const setFrom = (item) => item.price + Math.min(...tiersFor(item).map((t) => t.surcharge))
 function changeQty(line, d) {
   line.qty += d
   if (line.qty <= 0) lines.value = lines.value.filter((l) => l !== line)
@@ -110,6 +120,9 @@ function show(v) {
 const goTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
 const onKey = (e) => { if (e.key === 'Escape') sheet.value = false }
 addEventListener('keydown', onKey)
+// 用滑鼠或手指點完按鈕就放掉焦點，不留外框；鍵盤操作（detail 為 0）不受影響
+const onClick = (e) => { if (e.detail) e.target.closest?.('button')?.blur() }
+addEventListener('click', onClick)
 
 // 面板打開時鎖住背景捲動
 watchEffect(() => document.documentElement.classList.toggle('locked', sheet.value || !!active.value))
@@ -133,7 +146,7 @@ watch(current, (id) => {
   const b = catBar.value?.querySelector(`[data-cat="${id}"]`)
   if (b) catBar.value.scrollTo({ left: b.offsetLeft - catBar.value.clientWidth / 2 + b.clientWidth / 2, behavior: 'smooth' })
 })
-onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListener('scroll', onScroll) })
+onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListener('click', onClick); removeEventListener('scroll', onScroll) })
 </script>
 
 <template>
@@ -160,7 +173,7 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
       <label v-if="cardValid && !query" class="check card-switch"><input v-model="opts.sweetCard" type="checkbox"><FoodArt id="sweet-card" class="mini" /> 使用甜心卡（買A區送B區）</label>
       <p v-if="!sections.length" class="empty">找不到「{{ query }}」，換個關鍵字試試。</p>
       <section v-for="c in sections" :id="c.id" :key="c.id" class="cat">
-        <h2>{{ c.name }}</h2>
+        <h2>{{ c.name }}<small v-if="c.allDay" class="all-day">不分時段</small></h2>
         <template v-for="g in c.groups" :key="g.id">
         <h3 v-if="g.title" class="group-title">{{ g.title }}<span>{{ g.hint }}</span></h3>
         <div class="grid">
@@ -168,17 +181,17 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
             <FoodArt :id="i.id" />
             <span class="name">
               <button type="button" class="hit" @click="pick(i)">{{ i.name }}</button>
+              <small v-if="!c.allDay && allDay(i)">不分時段</small>
               <small v-if="i.note">{{ i.note }}</small>
               <small v-if="i.until">至 {{ i.until.slice(5).replace('-', '/') }}</small>
               <small v-if="i.unsure" class="unsure">{{ i.unsure }}</small>
+              <i v-if="zone(i.id)" class="zone">{{ zone(i.id) }}</i>
             </span>
             <span class="meta">
               <b>${{ i.price }}</b>
-              <i v-if="zone(i.id)" class="zone">{{ zone(i.id) }}</i>
+              <small v-if="i.set">套餐 ${{ setFrom(i) }} 起</small>
             </span>
-            <span v-if="ordered[i.id]" class="count">
-              <button type="button" :aria-label="`減少一份${i.name}`" @click="removeLast(i.id)">−</button><b>{{ ordered[i.id] }}</b>
-            </span>
+            <QtyButtons :n="ordered[i.id]" :name="i.name" :full="!!i.max && ordered[i.id] >= i.max" @minus="removeLast(i.id)" @plus="plus(i)" />
           </div>
         </div>
         </template>

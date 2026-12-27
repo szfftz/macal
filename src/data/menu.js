@@ -96,11 +96,12 @@ export const ITEMS = [
   am('m-big', '雞塊鬆餅大早餐', 111),
   am('m-pork-cake', '豬肉鬆餅', 71),
   am('m-cake', '鬆餅（3 片）', 57),
-  am('m-chicken', '麥香雞（早餐時段）', 48),
-  am('m-fish', '麥香魚（早餐時段）', 52),
-  am('m-dbl-fish', '雙層麥香魚（早餐時段）', 92),
-  am('m-nug6', '麥克雞塊 6 塊（早餐時段）', 68),
-  am('m-nug10', '麥克雞塊 10 塊（早餐時段）', 109),
+  // 不分時段的主餐，早上搭早餐配餐。twin 是 10:30 後的同一項
+  am('m-chicken', '麥香雞', 48, { twin: 'mcchicken' }),
+  am('m-fish', '麥香魚', 52, { twin: 'fish' }),
+  am('m-dbl-fish', '雙層麥香魚', 92, { twin: 'dbl-fish' }),
+  am('m-nug6', '麥克雞塊（6 塊）', 68, { twin: 'nug6' }),
+  am('m-nug10', '麥克雞塊（10 塊）', 109, { twin: 'nug10' }),
 
   m('combo50', '1+1 銅板組合', 50, 'combo', { time: 'day', choose: 'combo50' }),
   m('combo69', '1+1 星級組合', 69, 'combo', { time: 'day', choose: 'combo69' }),

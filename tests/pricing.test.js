@@ -105,3 +105,11 @@ test('每個品項都有插圖', () => {
   for (const x of WILDCARDS) assert.ok(hasArt(x.art), x.id)
   for (const name of Object.values(CHOICES).flat().flatMap((g) => g.options)) assert.ok(hasArt(artOfName(name)), name)
 })
+
+test('不分時段：兩份價格一致、單點不警告混時段，套餐才算', () => {
+  for (const i of ITEMS.filter((x) => x.twin)) { assert.equal(i.price, menu[i.twin].price, i.id); assert.equal(i.name, menu[i.twin].name) }
+  assert.equal(warnings([L('m-chicken'), L('fries-m')], menu).length, 0)
+  assert.equal(warnings([L('mcchicken'), L('hash')], menu).length, 0)
+  assert.equal(warnings([L('bigmac'), L('hash')], menu).length, 1)
+  assert.equal(warnings([L('m-chicken', 1, { tier: 'MB', drink: 'cola-s' }), L('fries-m')], menu).length, 1)
+})
