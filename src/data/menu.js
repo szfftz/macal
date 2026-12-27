@@ -1,6 +1,7 @@
 // 台灣麥當勞門市價（新台幣）。整理日期 2026-12-28，非官方資料。
-// 主要來源：cashfeel.com.tw（2026-12-16 更新）、cpok.tw/69899（2026-05-27 調價後）。
-// 兩邊不一致時，5/27 有調漲的品項採調價後數字，其餘採較新的 cashfeel。
+// 交叉比對 baliman.tw（12/22）、matis.cc（12/19）、sekainomys.com（12/27）、money101.com.tw（12/3）、
+// cashfeel.com.tw（12/16）、cpok.tw/69899（5/27 調價）。採多數一致的數字；只有單一來源或仍有出入的標 unsure。
+// 2026-09-02 停售與 11/24 結束的限定品項已移除。
 export const DATA_DATE = '2026-12-28'
 
 export const CATEGORIES = [
@@ -23,18 +24,18 @@ export const CATEGORIES = [
 export const DAY_TIERS = [
   { id: 'A', name: '經典配餐', surcharge: 70, contents: '中薯＋飲料', fries: true, drink: true },
   { id: 'B', name: '清爽配餐', surcharge: 75, contents: '四季沙拉＋飲料', drink: true },
-  { id: 'C', name: '勁脆配餐', surcharge: 89, contents: '炸雞腿 1 塊＋飲料', drink: true },
+  { id: 'C', name: '勁脆配餐', surcharge: 89, contents: '麥脆雞腿 1 塊＋飲料', drink: true },
   { id: 'D', name: '炫冰配餐', surcharge: 104, contents: 'OREO 冰炫風＋小薯＋飲料', drink: true },
   { id: 'E', name: '豪吃配餐', surcharge: 104, contents: '6 塊雞塊＋小薯＋飲料', drink: true },
 ]
 export const MORNING_TIERS = [
-  { id: 'MA', name: '雞塊配餐', surcharge: 65, contents: '麥克雞塊＋飲料', drink: true },
+  { id: 'MA', name: '雞塊配餐', surcharge: 65, contents: '4 塊雞塊＋飲料', drink: true },
   { id: 'MB', name: '薯餅配餐', surcharge: 45, contents: '薯餅＋飲料', drink: true },
   { id: 'MC', name: '美式咖啡配餐', surcharge: 35, contents: '美式咖啡' },
   { id: 'MD', name: '指定飲料配餐', surcharge: 25, contents: '飲料', drink: true },
 ]
 export const SET_DRINK_CREDIT = 38 // 套餐內含飲料的額度，超過補差價、不足不退
-export const LARGE_FRIES_UPGRADE = { price: 16, estimated: true } // 大薯 66 − 中薯 50
+export const LARGE_FRIES_UPGRADE = { price: 16 } // 只有經典配餐的中薯能升級
 
 const m = (id, name, price, cat, extra = {}) => ({ id, name, price, cat, ...extra })
 const day = (id, name, price, cat, extra) => m(id, name, price, cat, { set: 'day', ...extra })
@@ -46,31 +47,27 @@ export const ITEMS = [
   day('dbl-cheese', '雙層牛肉吉事堡', 72, 'beef'),
   day('qp', '四盎司牛肉堡', 92, 'beef'),
   day('dbl-qp', '雙層四盎司牛肉堡', 132, 'beef'),
-  day('spicy-qp', '辣味四盎司牛肉堡', 132, 'beef'),
+  day('spicy-qp', '辣味四盎司牛肉堡', 92, 'beef'),
+  day('spicy-dbl-qp', '辣味雙層四盎司牛肉堡', 132, 'beef'),
   day('blt-angus', 'BLT 安格斯牛肉堡', 122, 'beef'),
   day('mush-angus', '蕈菇安格斯牛肉堡', 132, 'beef'),
-  day('parm-angus', '帕瑪森安格斯牛肉堡', 127, 'beef'),
   m('hamburger', '漢堡', 36, 'beef', { time: 'day' }),
   m('cheeseburger', '吉事漢堡', 48, 'beef', { time: 'day' }),
+  m('mcdouble', '麥克雙牛堡', 60, 'beef', { time: 'day' }),
 
   day('mcchicken', '麥香雞', 48, 'chicken'),
   day('nug6', '麥克雞塊（6 塊）', 68, 'chicken'),
   day('nug10', '麥克雞塊（10 塊）', 109, 'chicken'),
   day('spicy-thigh', '勁辣雞腿堡', 78, 'chicken'),
-  day('grilled', '嫩煎雞腿堡', 83, 'chicken'),
   day('fried2', '麥脆雞腿（2 塊）', 126, 'chicken', { note: '原味或辣味' }),
+  m('fried1', '麥脆雞腿（1 塊）', 68, 'chicken', { time: 'day', note: '原味或辣味' }),
   day('cajun', '肯瓊勁脆雞腿堡', 99, 'chicken'),
   day('smoky', '煙燻勁脆雞腿堡', 99, 'chicken'),
   day('bbq', '炭燒醬烤雞腿堡', 99, 'chicken'),
   day('blt-grill', 'BLT 香烙烤雞腿堡', 129, 'chicken'),
-  day('blt-pan', 'BLT 嫩煎雞腿堡', 187, 'chicken'),
-  day('parm-chef', '帕瑪森主廚雞腿堡', 192, 'chicken'),
-  day('mush-chef', '蕈菇主廚雞腿堡', 197, 'chicken'),
   day('fish', '麥香魚', 52, 'chicken'),
   day('dbl-fish', '雙層麥香魚', 92, 'chicken'),
 
-  day('caesar', '凱撒辣脆雞沙拉', 112, 'salad'),
-  day('italian', '義式烤雞沙拉', 112, 'salad'),
   day('q-grill', '藜麥香烙烤雞沙拉', 159, 'salad'),
   day('q-spicy', '藜麥辣脆雞沙拉', 139, 'salad'),
   day('q-cod', '藜麥鱈魚沙拉', 139, 'salad'),
@@ -81,10 +78,8 @@ export const ITEMS = [
   day('mentai-chicken', '明太子鮭魚辣雞堡', 149, 'limited', { until: UNTIL, tiers: ['A'] }),
   day('big-arch', 'Big Arch 霸牛堡', 169, 'limited', { until: UNTIL, tiers: ['A'] }),
   m('sweet-ball', '五七地瓜球', 59, 'limited', { until: UNTIL, time: 'day' }),
-  m('seaweed-fries', '海苔搖搖薯條', 69, 'limited', { time: 'day' }),
-  m('blackforest', '黑森林冰炫風', 69, 'limited', { time: 'day' }),
-  m('choco-pie', '巧克力三角派', 50, 'limited', { time: 'day' }),
-  m('shake', '奶昔（香草／草莓）', 69, 'limited', { time: 'day', note: '限部分門市' }),
+  m('blueberry-pie', '藍莓卡士達雙餡派', 50, 'limited', { until: '2026-12-29', time: 'day' }),
+  m('shake', '奶昔（香草／草莓）', 69, 'limited', { time: 'day', note: '限部分門市', unsure: '價格只有一個來源' }),
 
   am('m-sausage-egg', '豬肉滿福堡加蛋', 60),
   am('m-sausage', '豬肉滿福堡', 50),
@@ -99,9 +94,10 @@ export const ITEMS = [
   am('m-bagel', '現烤焙果', 57),
   am('m-big', '雞塊鬆餅大早餐', 111),
   am('m-pork-cake', '豬肉鬆餅', 71),
-  am('m-cake', '鬆餅（3 片）', 57, { unsure: '另一來源為 99 元' }),
+  am('m-cake', '鬆餅（3 片）', 57),
   am('m-chicken', '麥香雞（早餐時段）', 48),
   am('m-fish', '麥香魚（早餐時段）', 52),
+  am('m-dbl-fish', '雙層麥香魚（早餐時段）', 92),
   am('m-nug6', '麥克雞塊 6 塊（早餐時段）', 68),
   am('m-nug10', '麥克雞塊 10 塊（早餐時段）', 109),
 
@@ -115,18 +111,18 @@ export const ITEMS = [
   m('box-chicken-s', '辣味麥脆雞腿分享盒', 453, 'share', { time: 'day' }),
   m('box-wing-s', '勁辣香雞翅分享盒', 264, 'share', { time: 'day' }),
   m('box-wing', '酥嫩雞翅分享盒', 264, 'share', { time: 'day' }),
-  m('box-nug20', '麥克雞塊分享盒（20 塊）', 220, 'share', { time: 'day', unsure: '另一來源為 214 元' }),
-  m('box-nug30', '麥克雞塊分享盒（30 塊）', 313, 'share', { time: 'day', unsure: '另一來源為 204 元' }),
-  m('box-mix', '雞塊雞腿分享盒', 546, 'share', { time: 'day', unsure: '另一來源為 494 元' }),
-  m('box-qp', '四盎司牛肉堡分享盒', 430, 'share', { time: 'day' }),
+  m('box-nug20', '麥克雞塊分享盒（20 塊）', 220, 'share', { time: 'day' }),
+  m('box-nug30', '麥克雞塊分享盒（30 塊）', 313, 'share', { time: 'day' }),
+  m('box-mix', '雞塊雞腿分享盒', 546, 'share', { time: 'day' }),
+  m('box-qp', '四盎司牛肉堡分享盒', 430, 'share', { time: 'day', unsure: '價格只有一個來源' }),
 
   m('fries-s', '薯條（小）', 40, 'side', { time: 'day' }),
   m('fries-m', '薯條（中）', 50, 'side', { time: 'day' }),
   m('fries-l', '薯條（大）', 66, 'side', { time: 'day' }),
   m('hash', '薯餅', 37, 'side', { time: 'morning' }),
-  m('sweet-potato', '金黃地瓜條', 66, 'side', { time: 'day' }),
   m('nug4', '麥克雞塊（4 塊）', 48, 'side'),
   m('wing-s', '勁辣香雞翅（2 塊）', 49, 'side', { time: 'day' }),
+  m('wing-s6', '勁辣香雞翅（6 塊）', 130, 'side', { time: 'day' }),
   m('wing', '酥嫩雞翅（2 塊）', 49, 'side', { time: 'day' }),
   m('side-salad', '四季沙拉', 55, 'side', { time: 'day' }),
   m('fruit', '水果袋', 42, 'side'),
@@ -138,6 +134,8 @@ export const ITEMS = [
   m('oreo', 'OREO 冰炫風', 59, 'dessert'),
   m('oreo2', '雙倍 OREO 冰炫風', 65, 'dessert'),
   m('apple-pie', '蘋果派', 40, 'dessert'),
+  m('croissant', '可頌（原味／巧克力榛果）', 50, 'dessert', { note: '限部分門市' }),
+  m('cinnamon', '肉桂捲', 50, 'dessert', { note: '限部分門市' }),
 
   m('cola-s', '可樂（小）', 33, 'drink'),
   m('cola-m', '可樂（中）', 38, 'drink'),
@@ -146,7 +144,7 @@ export const ITEMS = [
   m('sprite-s', '雪碧（小）', 33, 'drink'),
   m('sprite-m', '雪碧（中）', 38, 'drink'),
   m('lemon-s', '檸檬風味冰紅茶（小）', 33, 'drink'),
-  m('lemon-m', '檸檬風味冰紅茶（中）', 41, 'drink', { unsure: '另一來源為 38 元' }),
+  m('lemon-m', '檸檬風味冰紅茶（中）', 41, 'drink'),
   m('black-s', '無糖冰紅茶（小）', 35, 'drink'),
   m('black-m', '無糖冰紅茶（中）', 43, 'drink'),
   m('green-s', '無糖冰綠茶（小）', 35, 'drink'),
@@ -160,29 +158,27 @@ export const ITEMS = [
   m('milk', '鮮乳', 33, 'drink'),
   m('oj', '台灣鮮榨柳丁汁', 68, 'drink'),
   m('water', '礦泉水', 50, 'drink'),
-  m('perrier', '沛綠雅', 68, 'drink'),
 
-  m('americano', '經典美式（冰／熱）', 50, 'coffee', { unsure: '另一來源冰的為 67 元' }),
+  m('americano', '經典美式（冰／熱）', 50, 'coffee'),
   m('americano-g', '金選美式（冰／熱）', 60, 'coffee'),
+  m('americano-gl', '金選美式（大，冰）', 70, 'coffee'),
   m('latte', '經典那堤（中，冰／熱）', 77, 'coffee'),
   m('latte-l', '經典那堤（大，冰／熱）', 92, 'coffee'),
   m('latte-g', '金選那堤（冰／熱）', 87, 'coffee'),
-  m('capp-hot', '經典卡布奇諾（熱）', 61, 'coffee', { unsure: '另一來源為 80 元' }),
+  m('capp-hot', '經典卡布奇諾（熱）', 80, 'coffee'),
   m('capp-ice', '經典卡布奇諾（冰）', 77, 'coffee'),
-  m('espresso', '義式濃縮', 58, 'coffee'),
 
   m('add-ball', '五七地瓜球（套餐加購價）', 50, 'addon', { until: UNTIL, needs: 'set', time: 'day' }),
-  m('add-plush', '奶昔大哥毛毛包（加購價）', 149, 'addon', { note: '原價 199，售完為止' }),
   m('add-vip', '得來速 VIP 卡 +10 元三選一', 10, 'addon', { choose: 'vip', max: 1, note: '限得來速，不限金額' }),
-  m('add-sauce', '雞塊沾醬', 7, 'addon'),
+  m('add-sauce', '雞塊沾醬', 7, 'addon', { unsure: '另一來源為 12 元' }),
   m('add-bag', '塑膠袋', 3, 'addon'),
 ]
 
-const reds50 = ['mcchicken', 'cheeseburger', 'nug4', 'wing-s', 'wing', 'fries-s', 'apple-pie', 'cone-l']
-const reds69 = ['nug6', 'fish', 'oreo']
+const reds50 = ['mcchicken', 'cheeseburger', 'nug4', 'wing-s', 'fries-s', 'apple-pie', 'cone-l']
+const reds69 = ['mcdouble', 'nug6', 'oreo', 'fish', 'fried1']
 export const ONE_PLUS_ONE = {
   tiers: [{ price: 50, reds: reds50 }, { price: 69, reds: reds69 }],
-  whites: ['cola-s', 'zero-s', 'sprite-s', 'lemon-s', 'black-s', 'green-s', 'tea-hot', 'soup-s'],
+  whites: ['cola-s', 'zero-s', 'sprite-s', 'lemon-s', 'black-s', 'green-s', 'tea-hot'],
 }
 
 // 甜心卡：買 A 區任一項，送 B 區任一項
@@ -210,7 +206,7 @@ export const CHOICES = {
     { label: '白區', options: ONE_PLUS_ONE.whites.map(nameOf) },
   ],
   combo69: [
-    { label: '紅區', options: ['麥克雙牛堡', ...reds69.map(nameOf), '麥脆雞腿（1 塊）'] },
+    { label: '紅區', options: reds69.map(nameOf) },
     { label: '白區', options: ONE_PLUS_ONE.whites.map(nameOf) },
   ],
   kids: [

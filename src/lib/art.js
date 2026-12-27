@@ -48,11 +48,10 @@ function nuggets(n) {
 }
 const drum = (x, y, a = -30, color = '#cf7f27') => g(`translate(${x} ${y}) rotate(${a})`, r(-3, 14, 7, 20, 3, '#f6ead6') + c(-2, 34, 4, '#f6ead6') + c(4, 34, 4, '#f6ead6') + p('M-13 0q0-16 14-16t13 16q-1 13-9 20h-8q-9-7-10-20z', color) + el(-4, -5, 4, 3, '#e9a850') + el(5, 4, 3, 2, '#e9a850'))
 const wing = (x, y, color) => g(`translate(${x} ${y})`, p('M0 16Q-3 2 12 3q8 1 11 10 8-10 16-6 5 5-3 11-10 9-19 7Q2 26 0 16z', color) + el(9, 10, 4, 2, '#f0b866'))
-function fries(size, color = '#ffc72c', dots = false) {
+function fries(size) {
   const n = size + 5; const w = 22 + size * 5; const x = 48 - w / 2
-  const sticks = Array.from({ length: n }, (_, i) => r(x + 1 + i * ((w - 7) / (n - 1)), 10 + ((i * 7) % 11) - size, 5, 40, 1, i % 2 ? color : '#f0ae1c')).join('')
-  const flakes = dots ? [[36, 20], [44, 14], [52, 24], [58, 17], [48, 28]].map(([a, b]) => r(a, b, 3, 2, 0, '#2f5a34')).join('') : ''
-  return sticks + flakes + p(`M${x - 3} 32q${w / 2 + 3} 12 ${w + 6} 0l-4 38H${x + 1}z`, '#da291c')
+  const sticks = Array.from({ length: n }, (_, i) => r(x + 1 + i * ((w - 7) / (n - 1)), 10 + ((i * 7) % 11) - size, 5, 40, 1, i % 2 ? '#ffc72c' : '#f0ae1c')).join('')
+  return sticks + p(`M${x - 3} 32q${w / 2 + 3} 12 ${w + 6} 0l-4 38H${x + 1}z`, '#da291c')
 }
 function cup(color, size = 1, straw = true, foam = '') {
   const s = [0.78, 0.94, 1][size]
@@ -63,9 +62,10 @@ const steam = p('M41 11q-4-4 0-8M50 11q-4-4 0-8', 'none', 'stroke="#b8b2a8" stro
 const hot = (band, size = 1) => g(size ? '' : 'translate(14 20) scale(.71)', steam + p('M31 20h34l-4 50H35z', '#fff') + p('M32.6 36h30.8l-1.5 18H34.1z', band) + r(28, 15, 40, 6, 3, '#4a3a30'))
 const swirl = p('M35 36q-5-9 5-11-2-8 6-9 0-7 5-12 1 7 5 11 6 3 3 10 8 3 3 11z', '#fffaf0') + p('M38 30q12 4 21-2M42 21q8 3 13-1', 'none', 'stroke="#e8dcc6" stroke-width="2" stroke-linecap="round"')
 const cone = (big) => g(big ? '' : 'translate(10 15) scale(.79)', swirl + p('M34 35h28l-3 9-6 26H43l-6-26z', '#dc9c4b') + p('M36 44h24M40 53h16', 'none', 'stroke="#b97a30" stroke-width="2"'))
-const flurry = (bits, dark = '#33251f') => p('M29 30h38l-5 40H34z', '#fff') + p('M31 44h34l-2 14H33z', '#da291c') + p('M28 31q0-9 10-10 1-9 10-9t10 9q10 1 10 10z', bits === 'cherry' ? '#8a5a48' : '#fffaf0') + [[37, 26], [46, 18], [55, 25], [47, 27], [61, 28], [41, 21]].slice(0, bits === 2 ? 6 : 4).map(([x, y]) => r(x, y, 4, 4, 1, dark)).join('') + (bits === 2 ? c(53, 17, 4, dark) : '') + (bits === 'cherry' ? c(50, 12, 4, '#b3122d') : '') + r(62, 4, 3, 24, 1.5, '#cfd6d8')
+const flurry = (bits) => p('M29 30h38l-5 40H34z', '#fff') + p('M31 44h34l-2 14H33z', '#da291c') + p('M28 31q0-9 10-10 1-9 10-9t10 9q10 1 10 10z', '#fffaf0') + [[37, 26], [46, 18], [55, 25], [47, 27], [61, 28], [41, 21]].slice(0, bits === 2 ? 6 : 4).map(([x, y]) => r(x, y, 4, 4, 1, '#33251f')).join('') + (bits === 2 ? c(53, 17, 4, '#33251f') : '') + r(62, 4, 3, 24, 1.5, '#cfd6d8')
 const pie = (fill) => p('M14 46L66 22q8-2 12 6 3 7-3 11L28 62q-8 2-12-5-3-6-2-11z', '#d9913a') + p('M25 46l6 9M37 40l6 9M49 35l6 9M61 29l6 9', 'none', 'stroke="#a8641f" stroke-width="3" stroke-linecap="round"') + el(20, 53, 5, 6, fill)
-const triPie = p('M14 60L48 12l34 48q-34 8-68 0z', '#8a5230') + p('M26 55l22-31 22 31q-22 4-44 0z', '#5b2f1b')
+const croissant = p('M10 58q2-30 38-38 36 8 38 38-8 6-16-6-22-16-44 0-8 12-16 6z', '#d9913a') + p('M30 27l5 21M48 20v25M66 27l-5 21', 'none', 'stroke="#a8641f" stroke-width="3" stroke-linecap="round"')
+const cinnamon = c(48, 40, 28, '#d9913a') + p('M48 40q6-8 11 0t-11 13-20-13 20-21 26 21', 'none', 'stroke="#8a4a1c" stroke-width="4" stroke-linecap="round"') + p('M28 28q20 8 40-4M30 54q18-8 36 2', 'none', 'stroke="#fff6e6" stroke-width="3.5" stroke-linecap="round"')
 const salad = (top) => p('M20 34q-2-10 9-11 3-9 13-7 8-7 15 0 11-2 13 8 9 2 7 10z', '#6fae3c') + p('M28 32q6-9 13-3M50 28q7-6 14 2', 'none', 'stroke="#a5cf6b" stroke-width="3" stroke-linecap="round"') + c(35, 28, 5, '#d8392b') + c(63, 31, 5, '#d8392b') + (top ? [40, 49, 58].map((x, i) => g(`rotate(-18 ${x} 24)`, r(x - 3, 16 + i, 7, 18, 3, top))).join('') : '') + p('M12 34h72q-2 32-24 36H36Q14 66 12 34z', '#fff') + p('M12 34h72l-1 6H13z', '#ded9d0')
 const pancakes = (extra = '') => el(48, 62, 40, 7, '#fff') + [56, 48, 40].map((y) => el(48, y, 27, 7, '#b86f2c') + el(48, y - 3, 27, 7, '#e9b264')).join('') + p('M34 36q14-6 28 0 2 14-4 14-4 0-4-8-10 4-16 0-6-1-4-6z', '#a3561a') + r(43, 28, 11, 7, 1.5, '#ffe58a') + extra
 const soup = (s) => g(s ? '' : 'translate(12 18) scale(.75)', steam + p('M22 24h52l-6 46H28z', '#fff') + p('M25 40h46l-2 14H27z', '#da291c') + el(48, 24, 27, 7, '#ffd75e') + [38, 48, 58, 44, 53].map((x, i) => c(x, i < 3 ? 23 : 27, 2.2, '#f0a30a')).join(''))
@@ -80,25 +80,27 @@ const B = (layers, top) => () => burger(layers.split(' '), top)
 
 const ART = {
   bigmac: B('lettuce beef mid lettuce cheese beef'), 'dbl-cheese': B('beef cheese beef cheese'), qp: B('cheese beef cheese'),
-  'dbl-qp': B('cheese beef beef cheese'), 'spicy-qp': B('cheese beef cheese', 'spicy'), 'blt-angus': B('lettuce tomato bacon beef'),
-  'mush-angus': B('mushroom cheese beef lettuce'), 'parm-angus': B('lettuce tomato cheese beef sauce'), hamburger: B('beef'), cheeseburger: B('cheese beef'),
-  mcchicken: B('sauce lettuce crispy'), 'spicy-thigh': B('sauce lettuce crispy', 'spicy'), grilled: B('lettuce tomato grilled'),
+  'dbl-qp': B('cheese beef beef cheese'), 'spicy-qp': B('cheese beef cheese', 'spicy'), 'spicy-dbl-qp': B('cheese beef beef cheese', 'spicy'), mcdouble: B('beef cheese beef'), 'blt-angus': B('lettuce tomato bacon beef'),
+  'mush-angus': B('mushroom cheese beef lettuce'), hamburger: B('beef'), cheeseburger: B('cheese beef'),
+  mcchicken: B('sauce lettuce crispy'), 'spicy-thigh': B('sauce lettuce crispy', 'spicy'),
   cajun: B('lettuce sauce crispy', 'spicy'), smoky: B('bacon cheese crispy'), bbq: B('lettuce mushroom crispy'),
-  'blt-grill': B('lettuce tomato bacon grilled'), 'blt-pan': B('lettuce tomato bacon grilled sauce'), 'parm-chef': B('lettuce tomato cheese crispy sauce'),
-  'mush-chef': B('mushroom cheese crispy lettuce'), fish: B('sauce fish cheese'), 'dbl-fish': B('sauce fish fish cheese'),
+  'blt-grill': B('lettuce tomato bacon grilled'),
+  fish: B('sauce fish cheese'), 'dbl-fish': B('sauce fish fish cheese'),
   'mentai-angus': B('roe salmon beef lettuce'), 'mentai-salmon': B('roe salmon salmon lettuce'), 'mentai-chicken': B('roe salmon crispy lettuce', 'spicy'),
   'big-arch': B('lettuce cheese beef cheese beef sauce'),
   'm-sausage-egg': B('egg beef cheese', 'muffin'), 'm-sausage': B('beef cheese', 'muffin'), 'm-mega': B('egg beef cheese beef cheese', 'muffin'),
   'm-muffin': B('ham egg cheese', 'muffin'), 'm-veg': B('lettuce tomato egg', 'muffin'), 'm-pork-egg': B('egg beef cheese'),
   'm-ham-egg': B('egg ham cheese'), 'm-cheese-egg': B('egg cheese'), 'm-bagel-mush': B('mushroom egg egg cheese', 'bagel'),
   'm-bagel-tomato': B('tomato egg egg lettuce', 'bagel'), 'm-bagel': B('sauce', 'bagel'),
-  'm-chicken': B('sauce lettuce crispy'), 'm-fish': B('sauce fish cheese'),
+  'm-chicken': B('sauce lettuce crispy'), 'm-fish': B('sauce fish cheese'), 'm-dbl-fish': B('sauce fish fish cheese'),
   nug4: () => nuggets(4), nug6: () => nuggets(6), nug10: () => nuggets(10), 'm-nug6': () => nuggets(6), 'm-nug10': () => nuggets(10),
+  fried1: () => drum(48, 26, 0),
   fried2: () => drum(32, 26) + drum(62, 26, 25),
-  caesar: () => salad('#d98a2b'), italian: () => salad('#c98a4e'), 'q-grill': () => salad('#b97840'), 'q-spicy': () => salad('#cf6a27'),
+  'q-grill': () => salad('#b97840'), 'q-spicy': () => salad('#cf6a27'),
   'q-cod': () => salad('#e8b659'), quinoa: () => salad(), 'side-salad': () => salad(),
   'sweet-ball': () => [[26, 56], [48, 56], [70, 56], [37, 38], [59, 38], [48, 20]].map(([x, y], i) => c(x, y, 11, i % 2 ? '#a77bb8' : '#f0a63a') + el(x - 3, y - 4, 4, 2, '#ffffff66')).join(''),
-  'seaweed-fries': () => fries(2, '#ffc72c', true), blackforest: () => flurry('cherry'), 'choco-pie': () => triPie,
+  'blueberry-pie': () => pie('#5b4a9c'),
+  croissant: () => croissant, cinnamon: () => cinnamon,
   shake: () => cup('#f6a9b8', 1, true, '#fff6e6'),
   'm-big': () => g('translate(-14 0)', pancakes()) + g('translate(28 6) scale(.9)', nugget(48, 30) + nugget(50, 48)),
   'm-pork-cake': () => g('translate(-12 0)', pancakes()) + el(74, 56, 16, 7, '#6b3a22'), 'm-cake': () => pancakes(),
@@ -108,8 +110,9 @@ const ART = {
   'box-wing-s': () => box(wing(14, 26, '#c2541d') + wing(44, 26, '#c2541d') + wing(29, 12, '#c2541d')), 'box-wing': () => box(wing(14, 26, '#dc9a3a') + wing(44, 26, '#dc9a3a') + wing(29, 12, '#dc9a3a')),
   'box-nug20': () => box(g('translate(0 -10)', nuggets(6))), 'box-nug30': () => box(g('translate(0 -10)', nuggets(10))),
   'box-mix': () => box(drum(30, 26) + drum(48, 26, 0) + nugget(58, 32) + nugget(62, 18)), 'box-qp': () => box(g('translate(-4 8) scale(.6)', burger(['cheese', 'beef', 'cheese'])) + g('translate(40 8) scale(.6)', burger(['cheese', 'beef', 'cheese']))),
-  'fries-s': () => fries(0), 'fries-m': () => fries(2), 'fries-l': () => fries(4), 'sweet-potato': () => fries(3, '#e8792b'),
+  'fries-s': () => fries(0), 'fries-m': () => fries(2), 'fries-l': () => fries(4),
   hash: () => g('rotate(-12 48 40)', r(16, 24, 64, 32, 15, '#dc9a3a') + [[30, 34], [44, 44], [58, 33], [68, 43], [36, 47]].map(([x, y]) => el(x, y, 4, 1.8, '#f3c871')).join('')),
+  'wing-s6': () => [[8, 40], [36, 42], [60, 38], [20, 18], [48, 16], [34, 0]].map(([x, y]) => wing(x, y, '#c2541d')).join(''),
   'wing-s': () => wing(14, 12, '#c2541d') + wing(40, 38, '#c2541d'), wing: () => wing(14, 12, '#dc9a3a') + wing(40, 38, '#dc9a3a'),
   fruit: () => p('M22 12h52l-3 58H25z', '#e4f0df') + c(40, 40, 12, '#d8392b') + p('M52 58a14 14 0 1 1 14-20z', '#f6d7a0') + r(22, 12, 52, 7, 1, '#6fae3c'),
   'soup-s': () => soup(0), 'soup-l': () => soup(1), cone: () => cone(false), 'cone-l': () => cone(true),
@@ -117,10 +120,9 @@ const ART = {
   'tea-hot': () => hot('#c9691f'), 'milktea-hot': () => hot(milk), 'milktea-ice': () => cup(milk), 'honey-tea': () => cup(honey, 2),
   'honey-milk': () => cup('#e3b56e', 2), 'caramel-milk': () => cup(milk, 2, true, '#a8641f'),
   milk: () => p('M34 22l6-14h18l6 14v48H34z', '#fff') + p('M34 22h30v5H34z', '#c9d9e6') + r(34, 40, 30, 14, 0, '#2e6fb0'),
-  oj: () => bottle('#f79a1e', '#fff3d6'), water: () => bottle('#cfe8f3', '#4a90b8'), perrier: () => bottle('#3f8a4e', '#f4efd2'),
-  americano: () => hot('#7a4a2b'), 'americano-g': () => hot('#ffc72c'), latte: () => hot(latte), 'latte-l': () => cup(latte, 2, false, '#fff6e6'), 'latte-g': () => cup(latte, 1, false, '#ffc72c'),
-  'capp-hot': () => hot('#e6c9a0'), 'capp-ice': () => cup(coffee, 1, true, '#fff6e6'), espresso: () => hot(coffee, 0),
-  'add-plush': () => c(30, 20, 9, '#b98457') + c(66, 20, 9, '#b98457') + c(48, 34, 24, '#c99a6b') + el(48, 42, 10, 7, '#f3dfc2') + c(39, 30, 3, '#27251f') + c(57, 30, 3, '#27251f') + el(48, 39, 3, 2, '#27251f') + el(48, 66, 22, 7, '#c99a6b'),
+  oj: () => bottle('#f79a1e', '#fff3d6'), water: () => bottle('#cfe8f3', '#4a90b8'),
+  americano: () => hot('#7a4a2b'), 'americano-g': () => hot('#ffc72c'), 'americano-gl': () => cup(coffee, 2, true, '#ffc72c'), latte: () => hot(latte), 'latte-l': () => cup(latte, 2, false, '#fff6e6'), 'latte-g': () => cup(latte, 1, false, '#ffc72c'),
+  'capp-hot': () => hot('#e6c9a0'), 'capp-ice': () => cup(coffee, 1, true, '#fff6e6'),
   'add-vip': () => r(12, 14, 72, 46, 6, '#27251f') + r(12, 24, 72, 8, 0, '#ffc72c') + r(20, 42, 26, 5, 2, '#fff') + c(70, 47, 7, '#da291c'),
   'add-sauce': () => p('M20 28h56l-6 34H26z', '#fff') + el(48, 28, 28, 9, '#e9e3d8') + el(48, 28, 23, 6.5, '#c2541d'), 'add-bag': () => bag,
 }

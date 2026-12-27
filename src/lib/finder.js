@@ -13,7 +13,7 @@ export const WILDCARDS = [
 const wild = Object.fromEntries(WILDCARDS.map((w) => [w.id, w]))
 
 // 大份可以抵小份
-const BIGGER = { 'fries-l': ['fries-m', 'fries-s'], 'fries-m': ['fries-s'], nug10: ['nug6', 'nug4'], nug6: ['nug4'],
+const BIGGER = { fried2: ['fried1'], 'wing-s6': ['wing-s'], 'americano-gl': ['americano-g'], 'fries-l': ['fries-m', 'fries-s'], 'fries-m': ['fries-s'], nug10: ['nug6', 'nug4'], nug6: ['nug4'],
   'soup-l': ['soup-s'], 'cone-l': ['cone'], 'latte-l': ['latte'] }
 for (const d of ['cola', 'zero', 'sprite', 'lemon', 'black', 'green']) BIGGER[`${d}-m`] = [`${d}-s`]
 
@@ -47,12 +47,12 @@ export function findBest(wants, menu, opts, coupons, { period, isOpen = () => tr
         const isDay = DAY_TIERS.includes(t)
         const drinks = !t.drink ? [null] : slot(isDay ? SET_DRINKS : MORNING_DRINKS, needs, 'min')
         if (t.drink && !drinks.includes('cola-m')) drinks.push('cola-m')
-        const fixed = { B: ['side-salad'], D: ['oreo', 'fries-s'], E: ['nug6', 'fries-s'], MB: ['hash'], MC: ['americano'] }[t.id] ?? []
+        const fixed = { B: ['side-salad'], C: ['fried1'], MA: ['nug4'], D: ['oreo', 'fries-s'], E: ['nug6', 'fries-s'], MB: ['hash'], MC: ['americano'] }[t.id] ?? []
         for (const drink of drinks)
           for (const large of t.fries ? [false, true] : [false]) {
             const gives = [main, ...fixed, ...(t.fries ? [large ? 'fries-l' : 'fries-m'] : []), ...(drink ? [drink] : [])]
             const cost = price(main) + t.surcharge + (large ? LARGE_FRIES_UPGRADE.price : 0) + (isDay && drink ? drinkSurcharge(menu[drink]) : 0)
-            const set = { kind: 'set', gives, cost, also: { C: '炸雞腿 1 塊', MA: '麥克雞塊' }[t.id], line: { itemId: main, tier: t.id, drink, largeFries: large } }
+            const set = { kind: 'set', gives, cost, line: { itemId: main, tier: t.id, drink, largeFries: large } }
             yield set
             if (isDay && needs['sweet-ball'] > 0 && ok('sweet-ball')) yield { ...set, kind: 'set-ball', gives: [...gives, 'sweet-ball'], cost: cost + price('add-ball') }
           }
@@ -61,18 +61,29 @@ export function findBest(wants, menu, opts, coupons, { period, isOpen = () => tr
 
   function* bundles(needs, st) {
     for (const i of items) if (hit(i.id, needs)) yield { kind: 'single', gives: [i.id], cost: i.price }
+    // 只用到一樣東西的套餐一定比單點貴，不必往下算
+    const useful = (b) => {
+      if (full) return true
+      const left = { ...needs }
+      let n = 0
+      for (const x of b.gives) { const h = hit(x, left); if (h) { left[h]--; n++ } }
+      return n > 1
+    }
     const allSets = [...sets(needs)]
-    yield* allSets
-    if (opts.onePlusOne && period === 'day')
+    yield* allSets.filter(useful)
+    if (st.comboOn && period === 'day')
       for (const t of ONE_PLUS_ONE.tiers)
         for (const a of slot(t.reds, needs, 'max')) for (const b of slot(ONE_PLUS_ONE.whites, needs, 'max')) yield { kind: 'combo', gives: [a, b], cost: t.price }
-    if (st.sweetOn && st.sweet < SWEET_CARD.maxPerOrder && (opts.split || !st.used))
+    if (st.sweetOn && st.sweet < SWEET_CARD.maxPerOrder)
       for (const a of slot(SWEET_CARD.a, needs, 'min')) for (const b of slot(SWEET_CARD.b, needs, 'max')) yield { kind: 'sweet', gives: [a, b], cost: price(a), sweet: 1 }
     for (const [k, c] of coupons.entries()) {
-      if (c.type === 'spend' || st.used & (1 << k) || (!opts.split && (st.used || st.sweet))) continue
+      if (!st.couponOn || c.type === 'spend' || st.used & (1 << k) || (!opts.split && st.used)) continue
       const tag = { kind: 'coupon', coupon: c, bit: 1 << k }
       if (c.type === 'setget') {
-        if (period === 'day') for (const s of allSets) if (s.kind === 'set') for (const y of c.get.filter(ok)) yield { ...s, ...tag, gives: [...s.gives, y], free: y }
+        if (period === 'day') for (const s of allSets) if (s.kind === 'set') for (const y of c.get.filter(ok)) {
+          const b = { ...s, ...tag, gives: [...s.gives, y], free: y }
+          if (useful(b)) yield b
+        }
       } else if (ok(c.buy)) {
         if (c.type === 'bogo') yield { ...tag, gives: [c.buy, c.buy], cost: price(c.buy) }
         if (c.type === 'price') yield { ...tag, gives: [c.buy], cost: c.price }
@@ -82,7 +93,7 @@ export function findBest(wants, menu, opts, coupons, { period, isOpen = () => tr
   }
 
   const better = (a, b) => !b || a.cost < b.cost || (a.cost === b.cost && a.value > b.value)
-  function run(start, sweetOn, coupOff = false) {
+  function run(start, { sweetOn = false, comboOn = opts.onePlusOne, couponOn = true } = {}) {
     const memo = new Map()
     const go = (needs, sweet, used) => {
       const keys = Object.keys(needs).filter((k) => needs[k] > 0).sort((a, b) => !!wild[a] - !!wild[b] || (a < b ? -1 : 1))
@@ -90,7 +101,7 @@ export function findBest(wants, menu, opts, coupons, { period, isOpen = () => tr
       const id = keys.map((k) => k + needs[k]).join() + '|' + sweet + '|' + used
       if (memo.has(id)) return memo.get(id)
       let best = null
-      for (const b of bundles(needs, { sweetOn, sweet, used: coupOff ? -1 : used })) {
+      for (const b of bundles(needs, { sweetOn, comboOn, couponOn, sweet, used })) {
         const next = { ...needs }
         let first = false
         for (const x of b.gives) { const n = hit(x, next); if (n) { next[n]--; if (n === keys[0]) first = true } }
@@ -122,14 +133,17 @@ export function findBest(wants, menu, opts, coupons, { period, isOpen = () => tr
   if (opts.vip && total > 1)
     for (const y of ['cone', 'hash', 'fries-s'].filter(ok)) { const w = minus(y); if (w) starts.push([w, [{ kind: 'vip', gives: [y], cost: price('add-vip') }]]) }
   for (const [w, extra] of starts) {
-    consider(run(w, false), extra)
-    if (opts.sweetCard) consider(run(w, true), extra, opts.buyCard ? SWEET_CARD.price : 0)
+    // 同一筆結帳時，甜心卡、1+1、APP 券、VIP 卡不能全部疊用，分情境各算一次
+    const alone = !opts.split && extra.length
+    consider(run(w, alone ? { comboOn: false, couponOn: false } : {}), extra)
+    if (opts.sweetCard && !alone)
+      consider(run(w, opts.split ? { sweetOn: true } : { sweetOn: true, comboOn: false, couponOn: false }), extra, opts.buyCard ? SWEET_CARD.price : 0)
   }
   // 滿額券：扣掉贈品後本來就會達標才算
   for (const c of coupons.filter((x) => x.type === 'spend'))
     for (const y of c.get.filter(ok)) {
       const w = minus(y)
-      const r = w && total > 1 ? run(w, false, true) : null
+      const r = w && total > 1 ? run(w, { couponOn: false }) : null
       if (r && r.cost >= c.min) consider(r, [{ kind: 'coupon', coupon: c, gives: [y], cost: 0, free: y }])
     }
   if (!best) return null
@@ -141,7 +155,6 @@ export function findBest(wants, menu, opts, coupons, { period, isOpen = () => tr
   const surplus = []
   for (const b of best.steps) {
     for (const x of b.gives) { const n = hit(x, left); if (n) left[n]--; else surplus.push(menu[x].name) }
-    if (b.also) surplus.push(b.also)
   }
   return { ...best, singles, surplus }
 }

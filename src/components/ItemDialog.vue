@@ -62,7 +62,7 @@ function submit() {
         </label>
         <label v-if="tier?.fries" class="check">
           <input v-model="form.largeFries" type="checkbox">
-          中薯換大薯 +${{ LARGE_FRIES_UPGRADE.price }}（依單點價差估算）
+          中薯換大薯 +${{ LARGE_FRIES_UPGRADE.price }}
         </label>
 
         <label v-for="(g, i) in groups" :key="g.label" class="field">{{ g.label }}

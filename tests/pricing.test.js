@@ -40,11 +40,12 @@ test('套餐內的品項不參與甜心卡', () => {
 test('1+1 自動配對', () => {
   assert.equal(quote([L('mcchicken'), L('cola-s')], menu, both).total, 50)
   assert.equal(quote([L('fish'), L('cola-s')], menu, both).total, 69)
+  assert.equal(quote([L('mcdouble'), L('tea-hot')], menu, both).total, 69)
   assert.equal(quote([L('mcchicken'), L('cola-s')], menu, {}).total, 81)
 })
 
 test('最佳解與暴力搜尋一致', () => {
-  const ids = ['nug4', 'nug6', 'oreo', 'americano', 'fries-s', 'tea-hot', 'cola-s', 'soup-s', 'mcchicken', 'fries-l', 'cone', 'cola-m']
+  const ids = ['nug4', 'nug6', 'oreo', 'americano', 'fries-s', 'tea-hot', 'cola-s', 'mcdouble', 'mcchicken', 'fries-l', 'cone', 'cola-m']
   const brute = (units, left) => {
     if (units.length < 2) return 0
     const [x, ...rest] = units
@@ -67,6 +68,18 @@ test('最佳解與暴力搜尋一致', () => {
     for (const u of units) counts[u] = (counts[u] || 0) + 1
     assert.equal(bestDiscounts(counts, menu, both).saved, brute(units, 3), units.join())
   }
+})
+
+test('同一筆結帳甜心卡與 1+1 擇一，分開結帳可以都用', () => {
+  const lines = [L('mcchicken'), L('cola-s'), L('fries-l'), L('americano')]
+  assert.equal(quote(lines, menu, both).total, 197 - 50)
+  assert.equal(quote(lines, menu, { ...both, split: true }).total, 197 - 50 - 31)
+})
+
+test('用 VIP 卡時不疊其他優惠', () => {
+  const lines = [L('mcchicken'), L('cola-s'), L('add-vip')]
+  assert.equal(quote(lines, menu, both).total, 91)
+  assert.equal(quote(lines, menu, { ...both, split: true }).total, 60)
 })
 
 test('套餐建議', () => {

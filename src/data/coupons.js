@@ -14,7 +14,7 @@ export const PRESETS = [
 // 2026-12-27 已到期，留作登錄新券的範本
 export const LAST_WEEK = [
   { type: 'bogo', buy: 'fries-l' }, { type: 'bogo', buy: 'nug6' }, { type: 'bogo', buy: 'oreo' },
-  { type: 'bogo', buy: 'hash' }, { type: 'spend', min: 250, get: ['fries-m'] },
+  { type: 'bogo', buy: 'hash' }, { type: 'buyget', buy: 'fried1', get: ['fries-m'] }, { type: 'spend', min: 250, get: ['fries-m'] },
 ]
 
 export function couponTitle(c, menu) {

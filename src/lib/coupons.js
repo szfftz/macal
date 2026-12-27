@@ -14,10 +14,17 @@ function uses(c, counts, menu, ctx) {
 
 /**
  * 單點品項的最省折扣（甜心卡、1+1、APP 券）。
- * 同一筆結帳：APP 券限一張，且不與甜心卡併用；split 代表願意分開結帳，每張券仍只能用一次。
+ * 同一筆結帳：甜心卡與 1+1 擇一；APP 券限一張且不與甜心卡併用；用了 VIP 卡就不能再用其他優惠。
+ * split 代表願意分開結帳，每張券仍只能用一次。
  */
 export function bestWithCoupons(counts, menu, opts, coupons, ctx) {
-  const base = (c, sweetCard) => bestDiscounts(c, menu, { sweetCard, onePlusOne: opts.onePlusOne })
+  const base = (c, sweetCard) => {
+    if (opts.split || !sweetCard) return bestDiscounts(c, menu, { sweetCard, onePlusOne: opts.onePlusOne })
+    const card = bestDiscounts(c, menu, { sweetCard: true, onePlusOne: false })
+    const combo = bestDiscounts(c, menu, { sweetCard: false, onePlusOne: opts.onePlusOne })
+    return combo.saved > card.saved ? combo : card
+  }
+  if (counts['add-vip'] && !opts.split) return { sweet: [], combos: [], coupons: [], saved: 0 }
   const wrap = (d, used) => ({ ...d, coupons: used, saved: d.saved + used.reduce((s, u) => s + u.saved, 0) })
   let best = wrap(base(counts, opts.sweetCard), [])
   const keep = (x) => { if (x.saved > best.saved) best = x }

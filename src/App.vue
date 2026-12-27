@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch, watchEffect } from 'vue'
 import { CATEGORIES, DATA_DATE, ITEMS, SET_DRINKS, SWEET_CARD } from './data/menu.js'
 import { PRESETS, couponActive } from './data/coupons.js'
 import { planToLines } from './lib/finder.js'
@@ -25,14 +25,16 @@ const sheet = ref(false)
 const wants = ref(Object.fromEntries(Object.entries(saved.wants ?? {}).filter(([id]) => id[0] === '*' || known.has(id))))
 const mine = saved.coupons ?? []
 const coupons = ref([...PRESETS.map((p) => ({ ...p, on: mine.find((c) => c.id === p.id)?.on ?? false })), ...mine.filter((c) => c.id.startsWith('u'))])
-const period = ref(saved.period ?? 'day')
+// 依台北時間預選供應時段
+const clock = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Taipei', hour: '2-digit', minute: '2-digit' })
+const period = ref(clock >= '05:00' && clock < '10:30' ? 'morning' : 'day')
 const query = ref('')
 const editing = ref(false)
 const active = ref(null)
 
-watch([overrides, lines, opts, period, wants, coupons], () => {
+watch([overrides, lines, opts, wants, coupons], () => {
   try {
-    localStorage.setItem(STORE, JSON.stringify({ overrides, lines: lines.value, opts: opts.value, period: period.value, wants: wants.value, coupons: coupons.value }))
+    localStorage.setItem(STORE, JSON.stringify({ overrides, lines: lines.value, opts: opts.value, wants: wants.value, coupons: coupons.value }))
   } catch { /* 無痕模式等情況存不了，不影響試算 */ }
 }, { deep: true })
 
@@ -88,7 +90,12 @@ function setPrice(id, e) {
   e.target.value = menu.value[id].price
 }
 const resetPrices = () => Object.keys(overrides).forEach((k) => delete overrides[k])
-const inOrder = (id) => lines.value.filter((l) => l.itemId === id).reduce((s, l) => s + l.qty, 0)
+const ordered = computed(() => {
+  const n = {}
+  for (const l of lines.value) n[l.itemId] = (n[l.itemId] || 0) + l.qty
+  return n
+})
+const removeLast = (id) => changeQty(lines.value.findLast((l) => l.itemId === id), -1)
 const zone = (id) => [SWEET_CARD.a.includes(id) && 'A', SWEET_CARD.b.includes(id) && 'B'].filter(Boolean)
 function usePlan(plan) {
   const list = []
@@ -105,6 +112,29 @@ function show(v) {
 const goTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
 const onKey = (e) => { if (e.key === 'Escape') sheet.value = false }
 addEventListener('keydown', onKey)
+
+// 面板打開時鎖住背景捲動
+watchEffect(() => document.documentElement.classList.toggle('locked', sheet.value || !!active.value))
+
+// 分類列跟著捲動位置標示目前分類
+const current = ref('')
+const catBar = ref(null)
+let frame = 0
+function onScroll() {
+  if (frame) return
+  frame = requestAnimationFrame(() => {
+    frame = 0
+    if (view.value !== 'menu') return
+    const passed = [...document.querySelectorAll('.cat')].filter((s) => s.getBoundingClientRect().top < 130)
+    current.value = passed.at(-1)?.id ?? sections.value[0]?.id
+  })
+}
+addEventListener('scroll', onScroll, { passive: true })
+watch(current, (id) => {
+  const b = catBar.value?.querySelector(`[data-cat="${id}"]`)
+  if (b) catBar.value.scrollTo({ left: b.offsetLeft - catBar.value.clientWidth / 2 + b.clientWidth / 2, behavior: 'smooth' })
+})
+onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListener('scroll', onScroll) })
 </script>
 
 <template>
@@ -123,8 +153,8 @@ addEventListener('keydown', onKey)
     </div>
   </header></div>
 
-  <nav v-if="view === 'menu'" class="cats" aria-label="菜單分類">
-    <button v-for="c in sections" :key="c.id" type="button" @click="goTo(c.id)">{{ c.name }}</button>
+  <nav v-if="view === 'menu'" ref="catBar" class="cats" aria-label="菜單分類">
+    <button v-for="(c, i) in sections" :key="c.id" type="button" :data-cat="c.id" :aria-current="(current ? current === c.id : i === 0) ? 'true' : null" @click="goTo(c.id)">{{ c.name }}</button>
   </nav>
 
   <div v-if="view === 'menu'" class="layout">
@@ -137,9 +167,10 @@ addEventListener('keydown', onKey)
       <section v-for="c in sections" :id="c.id" :key="c.id" class="cat">
         <h2>{{ c.name }}</h2>
         <div class="grid">
-          <component :is="editing ? 'div' : 'button'" v-for="i in c.items" :key="i.id" :type="editing ? null : 'button'" class="item" :class="{ on: inOrder(i.id) }" @click="!editing && pick(i)">
+          <div v-for="i in c.items" :key="i.id" class="item" :class="{ on: ordered[i.id] }">
             <FoodArt :id="i.id" />
-            <span class="name">{{ i.name }}
+            <span class="name">
+              <button v-if="!editing" type="button" class="hit" @click="pick(i)">{{ i.name }}</button><template v-else>{{ i.name }}</template>
               <small v-if="i.note">{{ i.note }}</small>
               <small v-if="i.until">至 {{ i.until.slice(5).replace('-', '/') }}</small>
               <small v-if="i.unsure" class="unsure">{{ i.unsure }}</small>
@@ -148,14 +179,16 @@ addEventListener('keydown', onKey)
               <input v-if="editing" type="number" min="0" inputmode="numeric" :value="i.price" :aria-label="`${i.name}價格`" @change="setPrice(i.id, $event)">
               <b v-else>${{ i.price }}</b>
               <i v-for="z in zone(i.id)" :key="z" class="zone" :title="`甜心卡 ${z} 區`">{{ z }}</i>
-              <em v-if="inOrder(i.id)" :aria-label="`已點 ${inOrder(i.id)} 份`">×{{ inOrder(i.id) }}</em>
             </span>
-          </component>
+            <span v-if="ordered[i.id] && !editing" class="count">
+              <button type="button" :aria-label="`減少一份${i.name}`" @click="removeLast(i.id)">−</button><b>{{ ordered[i.id] }}</b>
+            </span>
+          </div>
         </div>
       </section>
       <footer class="about">
-        <p><i class="zone">A</i> <i class="zone">B</i> 是甜心卡的 A 區與 B 區。每次最多用 3 組，試算會自動挑最省的配法。</p>
-        <p>價格整理於 {{ DATA_DATE }}，來自公開網路資料，並非官方價目表。實際售價、供應品項與優惠規則以門市為準，不含歡樂送與外送平台價格。</p>
+        <p><i class="zone">A</i> <i class="zone">B</i> 是甜心卡的 A 區與 B 區。每次最多用 3 組，同一筆不能和 1+1 併用，試算會自動挑最省的配法。</p>
+        <p>價格整理於 {{ DATA_DATE }}，由多個公開網站交叉比對，並非官方價目表。實際售價、供應品項與優惠規則以門市為準，不含歡樂送與外送平台價格。</p>
       </footer>
     </main>
     <aside id="receipt" :class="{ open: sheet }">

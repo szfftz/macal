@@ -15,7 +15,7 @@ defineEmits(['coupons'])
       <label class="check"><input v-model="opts.vip" type="checkbox"> 有得來速 VIP 卡（走得來速）</label>
       <label class="check"><input v-model="opts.bigger" type="checkbox"> 更便宜的話，小份可以換大份</label>
     </template>
-    <label class="check"><input v-model="opts.split" type="checkbox"> 願意分開結帳，多用幾張券</label>
+    <label class="check"><input v-model="opts.split" type="checkbox"> 願意分開結帳（優惠可以疊更多）</label>
     <button type="button" class="link start" @click="$emit('coupons')">{{ couponCount ? `已啟用 ${couponCount} 張優惠券` : '加入 APP 券或問卷禮' }}</button>
   </div>
 </template>

@@ -66,7 +66,7 @@ function describe(b) {
   if (b.kind === 'coupon' && !b.line) return { title: couponTitle(b.coupon, props.menu), sub: b.free ? `拿${n(b.free)}` : '' }
   if (b.line) return {
     title: `${n(b.line.itemId)}．${tierOf(b.line.tier).name}`,
-    sub: [...b.gives.slice(1).map(n), b.also].filter(Boolean).join('＋'),
+    sub: b.gives.slice(1).map(n).join('＋'),
   }
   return { title: b.gives.map(n).join('＋') }
 }
