@@ -18,7 +18,18 @@ test('菜單資料：id 不重複，所有參照都存在', () => {
 
 test('套餐價', () => {
   assert.deepEqual(['A', 'B', 'C', 'D', 'E'].map((tier) => unitPrice(L('bigmac', 1, { tier, drink: 'cola-m' }), menu)), [148, 153, 167, 182, 182])
-  assert.deepEqual(['MD', 'MC', 'MB', 'MA'].map((tier) => unitPrice(L('m-sausage-egg', 1, { tier, drink: 'lemon-m' }), menu)), [85, 95, 105, 125])
+  assert.deepEqual(['MD', 'MC', 'MB', 'MA'].map((tier) => unitPrice(L('m-sausage-egg', 1, { tier, drink: tier === 'MC' ? null : 'cola-m' }), menu)), [85, 95, 105, 125])
+})
+
+test('套餐換美式是固定加價，早餐配餐規則相同', () => {
+  const price = (item, tier, drink) => unitPrice(L(item, 1, { tier, drink }), menu)
+  assert.deepEqual(['americano', 'americano-g', 'americano-gl', 'green-m', 'tea-hot'].map((d) => price('bigmac', 'A', d)), [158, 168, 178, 153, 148])
+  assert.deepEqual(['americano', 'americano-g', 'green-m', 'lemon-m'].map((d) => price('m-sausage-egg', 'MB', d)), [115, 125, 110, 108])
+})
+
+test('兒童餐飲料加價', () => {
+  const kids = (drink) => unitPrice(L('happy', 1, { choices: ['漢堡', '水果袋', drink] }), menu)
+  assert.deepEqual(['鮮乳', '無糖冰綠茶（小）', '柳丁汁'].map(kids), [99, 101, 134])
 })
 
 test('套餐升級補差價，便宜的不退', () => {

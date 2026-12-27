@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, ref, watch, watchEffect } from 'vue'
 import { CATEGORIES, DATA_DATE, ITEMS, SET_DRINKS, SWEET_CARD } from './data/menu.js'
 import { PRESETS, couponActive, couponExpired } from './data/coupons.js'
 import { planToLines } from './lib/finder.js'
-import { isAvailable, isListed, quote, suggestSet, sweetCardValid, tiersFor, warnings } from './lib/pricing.js'
+import { couponHints, isAvailable, isListed, quote, suggestSet, sweetCardValid, tiersFor, warnings } from './lib/pricing.js'
 import ItemDialog from './components/ItemDialog.vue'
 import FinderView from './components/FinderView.vue'
 import FoodArt from './components/FoodArt.vue'
@@ -42,6 +42,7 @@ const cardValid = sweetCardValid(today)
 const activeOpts = computed(() => ({ ...opts.value, sweetCard: opts.value.sweetCard && cardValid }))
 const activeCoupons = computed(() => (opts.value.app ? coupons.value.filter((c) => couponActive(c, today)) : []))
 const result = computed(() => quote(lines.value, menu, activeOpts.value, activeCoupons.value))
+const hints = computed(() => couponHints(lines.value, menu, activeOpts.value, activeCoupons.value))
 const suggestion = computed(() => suggestSet(lines.value, menu, activeOpts.value, SET_DRINKS, activeCoupons.value))
 const notices = computed(() => warnings(lines.value, menu))
 const count = computed(() => lines.value.reduce((s, l) => s + l.qty, 0))
@@ -121,7 +122,11 @@ const goTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: mat
 const onKey = (e) => { if (e.key === 'Escape') sheet.value = false }
 addEventListener('keydown', onKey)
 // 用滑鼠或手指點完按鈕就放掉焦點，不留外框；鍵盤操作（detail 為 0）不受影響
-const onClick = (e) => { if (e.detail) e.target.closest?.('button')?.blur() }
+const onClick = (e) => {
+  if (!e.detail) return
+  e.target.closest?.('button')?.blur()
+  if (e.target.closest?.('label')) setTimeout(() => { if (document.activeElement?.type === 'checkbox') document.activeElement.blur() })
+}
 addEventListener('click', onClick)
 
 // 面板打開時鎖住背景捲動
@@ -164,7 +169,7 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
     </div>
   </header></div>
 
-  <MyDeals v-model:opts="opts" v-model:coupons="coupons" :menu="menu" :card-valid="cardValid" />
+  <MyDeals v-model:opts="opts" v-model:coupons="coupons" :menu="menu" :card-valid="cardValid" :hints="view === 'menu' ? hints : []" @add="(id) => addOne(menu[id])" />
 
   <nav v-if="view === 'menu'" ref="catBar" class="cats" aria-label="菜單分類">
     <button v-for="(c, i) in sections" :key="c.id" type="button" :data-cat="c.id" :aria-current="(current ? current === c.id : i === 0) ? 'true' : null" @click="goTo(c.id)">{{ c.name }}</button>
@@ -204,13 +209,13 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
     </main>
     <aside id="receipt" :class="{ open: sheet }">
       <button type="button" class="sheet-close" @click="sheet = false">收起明細</button>
-      <Receipt v-model:opts="opts" :lines="lines" :menu="menu" :result="result" :suggestion="suggestion" :notices="notices" @qty="changeQty" @clear="lines = []" @apply="applySuggestion" />
+      <Receipt v-model:opts="opts" :lines="lines" :menu="menu" :result="result" :suggestion="suggestion" :notices="notices" :hints="hints" :coupons="activeCoupons" @add="(id) => addOne(menu[id])" @qty="changeQty" @clear="lines = []" @apply="applySuggestion" />
     </aside>
   </div>
 
   <FinderView v-else v-model:opts="opts" v-model:wants="wants" :menu="menu" :items="available" :period="period" :coupons="activeCoupons" :active-opts="activeOpts" @use="usePlan" />
 
   <div v-if="sheet && view === 'menu'" class="scrim" @click="sheet = false" />
-  <button v-if="count && view === 'menu' && !sheet" type="button" class="mobile-bar" @click="sheet = true"><span>{{ count }} 份</span><b>應付 ${{ result.total }}</b><span>看明細</span></button>
+  <button v-if="count && view === 'menu' && !sheet" type="button" class="mobile-bar" @click="sheet = true"><span>{{ count }} 份</span><b>應付 ${{ result.total }}</b><span>{{ hints.some((h) => h.state === 'add') ? '可加免費餐點' : '看明細' }}</span></button>
   <ItemDialog v-if="active" :key="active.id" :item="active" :menu="menu" @add="add" @close="active = null" />
 </template>

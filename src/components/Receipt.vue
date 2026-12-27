@@ -2,13 +2,14 @@
 import { couponTitle } from '../data/coupons.js'
 import { artOfName } from '../data/menu.js'
 import { sideItems, tierOf, unitPrice } from '../lib/pricing.js'
+import CouponStatus from './CouponStatus.vue'
 import DealSwitches from './DealSwitches.vue'
 import FoodArt from './FoodArt.vue'
 import QtyButtons from './QtyButtons.vue'
 
-defineProps({ lines: Array, menu: Object, result: Object, suggestion: Object, notices: Array })
+defineProps({ lines: Array, menu: Object, result: Object, suggestion: Object, notices: Array, hints: Array, coupons: Array })
 const opts = defineModel('opts', { type: Object })
-const emit = defineEmits(['qty', 'clear', 'apply'])
+const emit = defineEmits(['qty', 'clear', 'apply', 'add'])
 
 // 套餐或組合裡的東西
 function parts(l) {
@@ -43,6 +44,7 @@ function detail(l, menu) {
 
     <DealSwitches v-model="opts" />
 
+    <CouponStatus :hints="hints" :coupons="coupons" :menu="menu" @add="emit('add', $event)" />
     <p v-for="n in notices" :key="n" class="notice">{{ n }}</p>
     <div v-if="suggestion" class="suggest">
       <FoodArt :id="suggestion.set.itemId" class="mini" />

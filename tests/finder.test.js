@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { ITEMS } from '../src/data/menu.js'
-import { quote } from '../src/lib/pricing.js'
+import { couponHints, quote } from '../src/lib/pricing.js'
 import { findBest, planToLines } from '../src/lib/finder.js'
 
 const menu = Object.fromEntries(ITEMS.map((i) => [i.id, i]))
@@ -58,6 +58,22 @@ test('一份套餐只能搭一張套餐券，兩份才能用兩張', () => {
   const o = { split: true, onePlusOne: false }
   assert.equal(quote(cart(1), menu, o, cs).total, 148 + 38)
   assert.equal(quote(cart(2), menu, o, cs).total, 148 * 2)
+})
+test('選了券會說明狀態', () => {
+  const fries = { id: 'a', type: 'setget', get: ['fries-s'] }
+  const drink = { id: 'b', type: 'setget', get: ['cola-m'] }
+  const ball = { id: 'c', type: 'price', buy: 'sweet-ball', price: 50 }
+  const survey = { id: 'd', type: 'buyget', buy: 'mcchicken', get: ['fries-s', 'hash'] }
+  const set = { key: 1, itemId: 'bigmac', qty: 1, tier: 'A', drink: 'cola-m' }
+  const one = (itemId) => ({ key: itemId, itemId, qty: 1, tier: null })
+  const hint = (lines, cs, o = {}) => couponHints(lines, menu, { ...base, ...o }, cs)
+  assert.deepEqual(hint([], [fries]), [{ id: 'a', state: 'need', need: '超值全餐' }])
+  assert.deepEqual(hint([set], [fries]), [{ id: 'a', state: 'add', items: ['fries-s'] }])
+  assert.deepEqual(hint([set, one('fries-s')], [fries, drink]), [{ id: 'a', state: 'used', saved: 40 }, { id: 'b', state: 'limit' }])
+  assert.deepEqual(hint([], [ball]), [{ id: 'c', state: 'need', need: '五七地瓜球' }])
+  assert.deepEqual(hint([one('sweet-ball')], [ball]), [{ id: 'c', state: 'used', saved: 9 }])
+  assert.deepEqual(hint([one('mcchicken')], [survey]), [{ id: 'd', state: 'add', items: ['fries-s'] }])
+  assert.deepEqual(hint([one('m-chicken')], [survey]), [{ id: 'd', state: 'add', items: ['hash'] }])
 })
 test('滿額券要達標', () => {
   assert.equal(find({ 'dbl-qp': 2, 'fries-m': 1 }, {}, [C.spend]).cost, 264)

@@ -3,7 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { artOfName, CHOICES, LARGE_FRIES_UPGRADE, MORNING_DRINKS, SET_DRINKS } from '../data/menu.js'
 import FoodArt from './FoodArt.vue'
 import PickerSelect from './PickerSelect.vue'
-import { drinkSurcharge, sideItems, tierOf, tiersFor, unitPrice } from '../lib/pricing.js'
+import { choiceExtra, drinkSurcharge, sideItems, tierOf, tiersFor, unitPrice } from '../lib/pricing.js'
 
 const props = defineProps({ item: Object, menu: Object })
 const emit = defineEmits(['add', 'close'])
@@ -16,9 +16,9 @@ const tier = computed(() => tierOf(form.tier))
 const isDay = props.item.set === 'day'
 const drinks = (isDay ? SET_DRINKS : MORNING_DRINKS).map((id) => props.menu[id])
 const drinkGroups = [{ options: drinks.map((d) => ({
-  value: d.id, name: d.name, art: d.id, extra: isDay && drinkSurcharge(d) ? `+$${drinkSurcharge(d)}` : '',
+  value: d.id, name: d.name, art: d.id, extra: drinkSurcharge(d) ? `+$${drinkSurcharge(d)}` : '',
 })) }]
-const choiceGroups = (g) => [{ options: g.options.map((name) => ({ value: name, name, art: artOfName(name) })) }]
+const choiceGroups = (g) => [{ options: g.options.map((name) => ({ value: name, name, art: artOfName(name), extra: choiceExtra(props.item, name) ? `+$${choiceExtra(props.item, name)}` : '' })) }]
 const line = computed(() => ({
   itemId: props.item.id,
   qty: form.qty,

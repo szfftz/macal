@@ -1,6 +1,6 @@
 // 台灣麥當勞門市價（新台幣）。整理日期 2026-12-28，非官方資料。
 // 交叉比對 baliman.tw（12/22）、matis.cc（12/19）、sekainomys.com（12/27）、money101.com.tw（12/3）、
-// cashfeel.com.tw（12/16）、cpok.tw/69899（5/27 調價）。採多數一致的數字；只有單一來源或仍有出入的標 unsure。
+// cashfeel.com.tw（12/16）、cpok.tw/29621（12/17）、cpok.tw/69899（5/27 調價）、dailydietitian.com.tw（12/28）。採多數一致的數字；只有單一來源或仍有出入的標 unsure。
 // 2026-09-02 停售與 11/24 結束的限定品項已移除。
 export const DATA_DATE = '2026-12-28'
 
@@ -36,6 +36,7 @@ export const MORNING_TIERS = [
   { id: 'MD', name: '指定飲料配餐', surcharge: 25, contents: '飲料', items: [], drink: true },
 ]
 export const SET_DRINK_CREDIT = 38 // 套餐內含飲料的額度，超過補差價、不足不退
+export const SET_DRINK_UPGRADE = { americano: 10, 'americano-g': 20, 'americano-gl': 30 } // 固定加價，不用差額算
 export const LARGE_FRIES_UPGRADE = { price: 16 } // 只有經典配餐的中薯能升級
 
 const m = (id, name, price, cat, extra = {}) => ({ id, name, price, cat, ...extra })
@@ -80,7 +81,7 @@ export const ITEMS = [
   day('big-arch', 'Big Arch 霸牛堡', 169, 'limited', { until: UNTIL, tiers: ['A'] }),
   m('sweet-ball', '五七地瓜球', 59, 'limited', { until: UNTIL, time: 'day' }),
   m('blueberry-pie', '藍莓卡士達雙餡派', 50, 'limited', { until: '2026-12-29', time: 'day' }),
-  m('shake', '奶昔（香草／草莓）', 69, 'limited', { time: 'day', note: '限部分門市', unsure: '價格可能不同，以門市為準' }),
+  m('shake', '奶昔（香草／草莓）', 69, 'limited', { time: 'day', note: '限部分門市' }),
 
   am('m-sausage-egg', '豬肉滿福堡加蛋', 60),
   am('m-sausage', '豬肉滿福堡', 50),
@@ -107,7 +108,7 @@ export const ITEMS = [
   m('combo69', '1+1 星級組合', 69, 'combo', { time: 'day', choose: 'combo69' }),
 
   m('happy', '快樂兒童餐', 99, 'kids', { time: 'day', choose: 'kids', note: '含讀本' }),
-  m('happy-nobook', '兒童餐（不含讀本）', 79, 'kids', { time: 'day', choose: 'kids', note: '讀本售完時供應' }),
+  m('happy-nobook', '兒童餐（不含讀本）', 79, 'kids', { time: 'day', choose: 'kids', note: '讀本售完時供應', unsure: '價格可能不同，以門市為準' }),
 
   m('box-chicken', '原味麥脆雞腿分享盒', 453, 'share', { time: 'day', contents: '麥脆雞腿 6 塊＋大薯 2 包' }),
   m('box-chicken-s', '辣味麥脆雞腿分享盒', 453, 'share', { time: 'day', contents: '辣味麥脆雞腿 6 塊＋大薯 2 包' }),
@@ -123,7 +124,7 @@ export const ITEMS = [
   m('nug4', '麥克雞塊（4 塊）', 48, 'side'),
   m('wing-s', '勁辣香雞翅（2 塊）', 49, 'side', { time: 'day' }),
   m('wing-s6', '勁辣香雞翅（6 塊）', 130, 'side', { time: 'day' }),
-  m('wing', '酥嫩雞翅（2 塊）', 49, 'side', { time: 'day' }),
+  m('wing', '酥嫩雞翅（2 塊）', 49, 'side', { time: 'day', unsure: '有些門市可能沒賣' }),
   m('side-salad', '四季沙拉', 55, 'side', { time: 'day' }),
   m('fruit', '水果袋', 42, 'side'),
   m('soup-s', '玉米湯（小）', 48, 'side'),
@@ -163,7 +164,7 @@ export const ITEMS = [
   m('americano-g', '金選美式（冰／熱）', 60, 'coffee'),
   m('americano-gl', '金選美式（大，冰）', 70, 'coffee'),
   m('latte', '經典那堤（中，冰／熱）', 77, 'coffee'),
-  m('latte-l', '經典那堤（大，冰／熱）', 92, 'coffee'),
+  m('latte-l', '經典那堤（大，冰／熱）', 92, 'coffee', { unsure: '有些門市可能沒賣' }),
   m('latte-g', '金選那堤（冰／熱）', 87, 'coffee'),
   m('capp-hot', '經典卡布奇諾（熱）', 80, 'coffee'),
   m('capp-ice', '經典卡布奇諾（冰）', 77, 'coffee'),
@@ -193,10 +194,10 @@ export const SWEET_CARD = {
 }
 
 export const SET_DRINKS = ['cola-m', 'zero-m', 'sprite-m', 'lemon-m', 'black-m', 'green-m', 'tea-hot', 'milktea-hot',
-  'milktea-ice', 'americano', 'americano-g', 'honey-tea', 'honey-milk', 'caramel-milk', 'capp-hot', 'capp-ice', 'latte',
+  'milktea-ice', 'americano', 'americano-g', 'americano-gl', 'honey-tea', 'honey-milk', 'caramel-milk', 'capp-hot', 'capp-ice', 'latte',
   'latte-g', 'soup-l', 'oj']
-// 早餐配餐的飲料補差價規則查不到，只列不需補差價的
-export const MORNING_DRINKS = ['cola-m', 'zero-m', 'sprite-m', 'lemon-m', 'black-m', 'green-m', 'tea-hot']
+// 早餐配餐的飲料，補差價規則和超值全餐相同
+export const MORNING_DRINKS = ['cola-m', 'zero-m', 'sprite-m', 'lemon-m', 'black-m', 'green-m', 'tea-hot', 'americano', 'americano-g', 'americano-gl']
 
 const nameOf = (id) => ITEMS.find((i) => i.id === id).name
 export const CHOICES = {
@@ -211,10 +212,13 @@ export const CHOICES = {
   kids: [
     { label: '主餐', options: ['漢堡', '陽光鱈魚堡', '麥克雞塊（4 塊）'] },
     { label: '配餐', options: ['薯條（小）', '玉米杯', '水果袋'] },
-    { label: '飲料', options: ['鮮乳', '蘋果綜合果汁', '柳丁汁'] },
+    { label: '飲料', options: ['鮮乳', '蘋果綜合果汁', '無糖冰紅茶（小）', '無糖冰綠茶（小）', '柳丁汁'] },
   ],
   vip: [{ label: '選一項', options: ['蛋捲冰淇淋', '薯餅', '薯條（小）'] }],
 }
+
+// 兒童餐飲料要加價的選項
+export const KIDS_EXTRA = { '無糖冰紅茶（小）': 2, '無糖冰綠茶（小）': 2, 柳丁汁: 35 }
 
 // 選項名稱對應的插圖；不在菜單上單賣的品項另外指定
 const EXTRA_ART = { 陽光鱈魚堡: 'fish', 玉米杯: 'corn-cup', 蘋果綜合果汁: 'apple-juice', 柳丁汁: 'oj' }

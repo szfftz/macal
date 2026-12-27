@@ -21,4 +21,4 @@ npm run deploy   # 測試、打包並發布到 GitHub Pages（用 gh 裡 repo �
 - 價格、套餐與甜心卡品項：`src/data/menu.js`
 - 優惠券：`src/data/coupons.js`
 
-價格整理於 2026-12-28，由 baliman.tw、matis.cc、sekainomys.com、money101.com.tw、cashfeel.com.tw、cpok.tw 交叉比對。實際售價與優惠規則以門市和 APP 為準。
+價格整理於 2026-12-28，由 baliman.tw、matis.cc、sekainomys.com、money101.com.tw、cashfeel.com.tw、cpok.tw、dailydietitian.com.tw 交叉比對。實際售價與優惠規則以門市和 APP 為準。

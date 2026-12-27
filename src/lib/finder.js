@@ -50,7 +50,7 @@ export function findBest(wants, menu, opts, coupons, { period, isOpen = () => tr
         for (const drink of drinks)
           for (const large of t.fries ? [false, true] : [false]) {
             const gives = [main, ...fixed, ...(t.fries ? [large ? 'fries-l' : 'fries-m'] : []), ...(drink ? [drink] : [])]
-            const cost = price(main) + t.surcharge + (large ? LARGE_FRIES_UPGRADE.price : 0) + (isDay && drink ? drinkSurcharge(menu[drink]) : 0)
+            const cost = price(main) + t.surcharge + (large ? LARGE_FRIES_UPGRADE.price : 0) + (drink ? drinkSurcharge(menu[drink]) : 0)
             const set = { kind: 'set', gives, cost, line: { itemId: main, tier: t.id, drink, largeFries: large } }
             yield set
             if (isDay && needs['sweet-ball'] > 0 && ok('sweet-ball')) yield { ...set, kind: 'set-ball', gives: [...gives, 'sweet-ball'], cost: cost + price('add-ball') }

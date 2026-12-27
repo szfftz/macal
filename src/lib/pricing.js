@@ -1,5 +1,5 @@
 import {
-  DAY_TIERS, ITEMS, MORNING_TIERS, SET_DRINK_CREDIT, LARGE_FRIES_UPGRADE, ONE_PLUS_ONE, SWEET_CARD,
+  DAY_TIERS, ITEMS, KIDS_EXTRA, MORNING_TIERS, SET_DRINK_CREDIT, SET_DRINK_UPGRADE, LARGE_FRIES_UPGRADE, ONE_PLUS_ONE, SWEET_CARD,
 } from '../data/menu.js'
 import { bestWithCoupons } from './coupons.js'
 
@@ -24,15 +24,18 @@ export function tiersFor(item) {
 /** 配餐裡的東西（不含主餐），給畫面顯示小圖 */
 export const sideItems = (tier, drink, largeFries) => [...(tier.fries && largeFries ? ['fries-l'] : tier.items), ...(tier.drink && drink ? [drink] : [])]
 
-export const drinkSurcharge = (drink) => Math.max(0, drink.price - SET_DRINK_CREDIT)
+export const drinkSurcharge = (drink) => SET_DRINK_UPGRADE[drink.id] ?? Math.max(0, drink.price - SET_DRINK_CREDIT)
+/** 兒童餐選項的加價 */
+export const choiceExtra = (item, name) => (item.choose === 'kids' && KIDS_EXTRA[name]) || 0
 
 /** 一行的單價。line = { itemId, qty, tier?, drink?, largeFries?, choices? } */
 export function unitPrice(line, menu) {
-  let price = menu[line.itemId].price
+  const item = menu[line.itemId]
+  let price = item.price + (line.choices ?? []).reduce((s, name) => s + choiceExtra(item, name), 0)
   const tier = tierOf(line.tier)
   if (!tier) return price
   price += tier.surcharge
-  if (tier.id.length === 1 && tier.drink && line.drink) price += drinkSurcharge(menu[line.drink])
+  if (tier.drink && line.drink) price += drinkSurcharge(menu[line.drink])
   if (tier.fries && line.largeFries) price += LARGE_FRIES_UPGRADE.price
   return price
 }
@@ -93,6 +96,33 @@ export function quote(lines, menu, opts = {}, coupons = []) {
   const sets = { setget: setsIn(DAY_TIERS), amsetget: setsIn(MORNING_TIERS) }
   const deals = bestWithCoupons(counts, menu, opts, coupons, { subtotal, sets })
   return { subtotal, ...deals, total: subtotal - deals.saved }
+}
+
+/**
+ * 每張選了的券目前的狀態：
+ * used 已折｜add 加入 items 其中一項就免費｜limit 不能和目前的優惠同一筆｜need 還沒點到條件
+ */
+export function couponHints(lines, menu, opts, coupons) {
+  const now = quote(lines, menu, opts, coupons)
+  const usedIn = (q, c) => q.coupons.find((u) => u.coupon.id === c.id)
+  const times = new Set(lines.map((l) => periodOf(menu[l.itemId])).filter(Boolean))
+  const fits = (id) => menu[id] && (!periodOf(menu[id]) || !times.size || times.has(periodOf(menu[id])))
+  return coupons.map((c) => {
+    const used = usedIn(now, c)
+    if (used) return { id: c.id, state: 'used', saved: used.saved }
+    const gifts = (c.type === 'bogo' ? [c.buy] : c.get ?? []).filter(fits)
+    const plus = (id) => [...lines, { key: 'gift', itemId: id, qty: 1, tier: null }]
+    const items = gifts.filter((id) => {
+      const q = quote(plus(id), menu, opts, coupons)
+      return q.total <= now.total && usedIn(q, c)
+    })
+    if (items.length) return { id: c.id, state: 'add', items }
+    const alone = { ...opts, sweetCard: false, onePlusOne: false, split: true }
+    if ([lines, ...gifts.map(plus)].some((l) => usedIn(quote(l, menu, alone, [c]), c)))
+      return { id: c.id, state: 'limit' }
+    const need = { setget: '超值全餐', amsetget: '早餐套餐', spend: `滿 $${c.min}` }[c.type] ?? menu[c.buy].name
+    return { id: c.id, state: 'need', need }
+  })
 }
 
 /** 單點主餐＋中／大薯＋飲料若改成經典配餐更便宜，回傳改法與省下金額 */
