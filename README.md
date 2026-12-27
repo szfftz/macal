@@ -1,0 +1,24 @@
+# macal
+
+台灣麥當勞門市價格試算，用 Vue 3 + Vite 製作。非官方專案，與麥當勞無關，餐點插圖皆為自繪。
+
+- **菜單試算**：單點、超值全餐、早餐配餐、1+1、分享盒、兒童餐、加購，自動套用甜心卡與 1+1 的最省配法
+- **幫我找最省**：選想吃的東西，算出花費最低的買法
+- **優惠券**：登錄 APP 券與問卷禮，納入計算
+
+## 指令
+
+```bash
+npm install
+npm run serve    # 開發伺服器
+npm test         # 計算邏輯測試
+npm run build    # 輸出到 dist/
+npm run deploy   # 測試、打包並發布到 GitHub Pages（gh-pages 分支）
+```
+
+## 更新資料
+
+- 價格、套餐與甜心卡品項：`src/data/menu.js`
+- 預設優惠券：`src/data/coupons.js`
+
+價格整理於 2026-12-28，來自公開網路資料（cashfeel.com.tw、cpok.tw）。實際售價與優惠規則以門市和 APP 為準。

@@ -1,0 +1,158 @@
+import { DAY_TIERS, LARGE_FRIES_UPGRADE, MORNING_DRINKS, ONE_PLUS_ONE, SET_DRINKS, SWEET_CARD } from '../data/menu.js'
+import { drinkSurcharge, tiersFor } from './pricing.js'
+
+// 「都可以」的願望，彼此不重疊
+export const WILDCARDS = [
+  { id: '*burger', name: '漢堡都可以', period: 'day', match: (i) => ['beef', 'chicken', 'limited'].includes(i.cat) && /堡|麥香/.test(i.name) },
+  { id: '*morning', name: '早餐主餐都可以', period: 'morning', match: (i) => i.cat === 'breakfast' },
+  { id: '*fries', name: '薯條都可以', period: 'day', match: (i) => i.id.startsWith('fries-') },
+  { id: '*chicken', name: '雞塊炸雞都可以', period: 'day', match: (i) => /^(nug|wing|fried)/.test(i.id) },
+  { id: '*drink', name: '飲料咖啡都可以', period: 'all', match: (i) => ['drink', 'coffee'].includes(i.cat) },
+  { id: '*sweet', name: '甜點都可以', period: 'all', match: (i) => i.cat === 'dessert' },
+]
+const wild = Object.fromEntries(WILDCARDS.map((w) => [w.id, w]))
+
+// 大份可以抵小份
+const BIGGER = { 'fries-l': ['fries-m', 'fries-s'], 'fries-m': ['fries-s'], nug10: ['nug6', 'nug4'], nug6: ['nug4'],
+  'soup-l': ['soup-s'], 'cone-l': ['cone'], 'latte-l': ['latte'] }
+for (const d of ['cola', 'zero', 'sprite', 'lemon', 'black', 'green']) BIGGER[`${d}-m`] = [`${d}-s`]
+
+export const periodOf = (i) => i.time ?? (i.set === 'day' ? 'day' : null)
+export const MAX_WANTS = 14
+
+/** wants: { id 或 *萬用: 數量 }。回傳花費最低的買法；同價時選拿到東西較多的。 */
+export function findBest(wants, menu, opts, coupons, { period, isOpen = () => true, full = false }) {
+  const ok = (id) => menu[id] && isOpen(menu[id]) && [null, period].includes(periodOf(menu[id]))
+  const items = Object.values(menu).filter((i) => ok(i.id) && !i.choose && !['addon', 'share', 'combo', 'kids'].includes(i.cat))
+  const price = (id) => menu[id].price
+  const chain = (id) => [id, ...(opts.bigger ? BIGGER[id] ?? [] : []), ...WILDCARDS.filter((w) => w.match(menu[id])).map((w) => w.id)]
+  const chains = Object.fromEntries(items.map((i) => [i.id, chain(i.id)]))
+  const hit = (id, needs) => chains[id]?.find((n) => needs[n] > 0)
+
+  // 一個欄位可放的品項：剛好想要的，加上每個萬用願望與「多拿」各一個最划算的
+  function slot(ids, needs, prefer) {
+    const list = ids.filter(ok)
+    if (full || !list.length) return list
+    const by = (l) => l.reduce((a, b) => ((prefer === 'min' ? price(b) < price(a) : price(b) > price(a)) ? b : a))
+    const out = new Set(list.filter((id) => chains[id]?.some((n) => !wild[n] && needs[n] > 0)))
+    for (const w of WILDCARDS) if (needs[w.id] > 0) { const l = list.filter((id) => w.match(menu[id])); if (l.length) out.add(by(l)) }
+    out.add(by(list))
+    return [...out]
+  }
+
+  const mains = items.filter((i) => i.set === period).map((i) => i.id)
+  function* sets(needs) {
+    for (const main of slot(mains, needs, 'min'))
+      for (const t of tiersFor(menu[main])) {
+        const isDay = DAY_TIERS.includes(t)
+        const drinks = !t.drink ? [null] : slot(isDay ? SET_DRINKS : MORNING_DRINKS, needs, 'min')
+        if (t.drink && !drinks.includes('cola-m')) drinks.push('cola-m')
+        const fixed = { B: ['side-salad'], D: ['oreo', 'fries-s'], E: ['nug6', 'fries-s'], MB: ['hash'], MC: ['americano'] }[t.id] ?? []
+        for (const drink of drinks)
+          for (const large of t.fries ? [false, true] : [false]) {
+            const gives = [main, ...fixed, ...(t.fries ? [large ? 'fries-l' : 'fries-m'] : []), ...(drink ? [drink] : [])]
+            const cost = price(main) + t.surcharge + (large ? LARGE_FRIES_UPGRADE.price : 0) + (isDay && drink ? drinkSurcharge(menu[drink]) : 0)
+            const set = { kind: 'set', gives, cost, also: { C: '炸雞腿 1 塊', MA: '麥克雞塊' }[t.id], line: { itemId: main, tier: t.id, drink, largeFries: large } }
+            yield set
+            if (isDay && needs['sweet-ball'] > 0 && ok('sweet-ball')) yield { ...set, kind: 'set-ball', gives: [...gives, 'sweet-ball'], cost: cost + price('add-ball') }
+          }
+      }
+  }
+
+  function* bundles(needs, st) {
+    for (const i of items) if (hit(i.id, needs)) yield { kind: 'single', gives: [i.id], cost: i.price }
+    const allSets = [...sets(needs)]
+    yield* allSets
+    if (opts.onePlusOne && period === 'day')
+      for (const t of ONE_PLUS_ONE.tiers)
+        for (const a of slot(t.reds, needs, 'max')) for (const b of slot(ONE_PLUS_ONE.whites, needs, 'max')) yield { kind: 'combo', gives: [a, b], cost: t.price }
+    if (st.sweetOn && st.sweet < SWEET_CARD.maxPerOrder && (opts.split || !st.used))
+      for (const a of slot(SWEET_CARD.a, needs, 'min')) for (const b of slot(SWEET_CARD.b, needs, 'max')) yield { kind: 'sweet', gives: [a, b], cost: price(a), sweet: 1 }
+    for (const [k, c] of coupons.entries()) {
+      if (c.type === 'spend' || st.used & (1 << k) || (!opts.split && (st.used || st.sweet))) continue
+      const tag = { kind: 'coupon', coupon: c, bit: 1 << k }
+      if (c.type === 'setget') {
+        if (period === 'day') for (const s of allSets) if (s.kind === 'set') for (const y of c.get.filter(ok)) yield { ...s, ...tag, gives: [...s.gives, y], free: y }
+      } else if (ok(c.buy)) {
+        if (c.type === 'bogo') yield { ...tag, gives: [c.buy, c.buy], cost: price(c.buy) }
+        if (c.type === 'price') yield { ...tag, gives: [c.buy], cost: c.price }
+        if (c.type === 'buyget') for (const y of c.get.filter(ok)) yield { ...tag, gives: [c.buy, y], cost: price(c.buy), free: y }
+      }
+    }
+  }
+
+  const better = (a, b) => !b || a.cost < b.cost || (a.cost === b.cost && a.value > b.value)
+  function run(start, sweetOn, coupOff = false) {
+    const memo = new Map()
+    const go = (needs, sweet, used) => {
+      const keys = Object.keys(needs).filter((k) => needs[k] > 0).sort((a, b) => !!wild[a] - !!wild[b] || (a < b ? -1 : 1))
+      if (!keys.length) return { cost: 0, value: 0, steps: null }
+      const id = keys.map((k) => k + needs[k]).join() + '|' + sweet + '|' + used
+      if (memo.has(id)) return memo.get(id)
+      let best = null
+      for (const b of bundles(needs, { sweetOn, sweet, used: coupOff ? -1 : used })) {
+        const next = { ...needs }
+        let first = false
+        for (const x of b.gives) { const n = hit(x, next); if (n) { next[n]--; if (n === keys[0]) first = true } }
+        if (!first) continue
+        const rest = go(next, sweet + (b.sweet ?? 0), used | (b.bit ?? 0))
+        if (!rest) continue
+        const cand = { cost: b.cost + rest.cost, value: b.gives.reduce((s, x) => s + price(x), 0) + rest.value, steps: { b, rest: rest.steps } }
+        if (better(cand, best)) best = cand
+      }
+      memo.set(id, best)
+      return best
+    }
+    return go(start, 0, 0)
+  }
+  const unroll = (r) => { const out = []; for (let s = r.steps; s; s = s.rest) out.push(s.b); return out }
+
+  const total = Object.values(wants).reduce((s, n) => s + n, 0)
+  if (!total) return null
+  let best = null
+  const consider = (r, extra = [], fee = 0) => {
+    if (!r) return
+    const steps = [...unroll(r), ...extra]
+    const cand = { cost: r.cost + fee + extra.reduce((s, b) => s + b.cost, 0), value: r.value + extra.reduce((s, b) => s + price(b.gives[0]), 0), steps, cardFee: fee }
+    if (better(cand, best)) best = cand
+  }
+  const minus = (id) => { const n = hit(id, wants); return n ? { ...wants, [n]: wants[n] - 1 } : null }
+  const starts = [[wants, []]]
+  // VIP 卡 +10 元需要另有消費
+  if (opts.vip && total > 1)
+    for (const y of ['cone', 'hash', 'fries-s'].filter(ok)) { const w = minus(y); if (w) starts.push([w, [{ kind: 'vip', gives: [y], cost: price('add-vip') }]]) }
+  for (const [w, extra] of starts) {
+    consider(run(w, false), extra)
+    if (opts.sweetCard) consider(run(w, true), extra, opts.buyCard ? SWEET_CARD.price : 0)
+  }
+  // 滿額券：扣掉贈品後本來就會達標才算
+  for (const c of coupons.filter((x) => x.type === 'spend'))
+    for (const y of c.get.filter(ok)) {
+      const w = minus(y)
+      const r = w && total > 1 ? run(w, false, true) : null
+      if (r && r.cost >= c.min) consider(r, [{ kind: 'coupon', coupon: c, gives: [y], cost: 0, free: y }])
+    }
+  if (!best) return null
+
+  // 對照：全部單點的最低價；以及多拿到的東西
+  const cheapest = (n) => Math.min(...items.filter((i) => (wild[n] ? wild[n].match(i) : i.id === n)).map((i) => i.price))
+  const singles = Object.entries(wants).reduce((s, [n, q]) => s + (q ? cheapest(n) * q : 0), 0)
+  const left = { ...wants }
+  const surplus = []
+  for (const b of best.steps) {
+    for (const x of b.gives) { const n = hit(x, left); if (n) left[n]--; else surplus.push(menu[x].name) }
+    if (b.also) surplus.push(b.also)
+  }
+  return { ...best, singles, surplus }
+}
+
+/** 把找到的買法變成購物車的品項 */
+export function planToLines(plan) {
+  const blank = { tier: null, drink: null, largeFries: false, choices: null }
+  return plan.steps.flatMap((b) => {
+    if (b.kind === 'vip') return [{ ...blank, itemId: 'add-vip', qty: 1, choices: [{ cone: '蛋捲冰淇淋', hash: '薯餅', 'fries-s': '薯條（小）' }[b.gives[0]]] }]
+    if (!b.line) return b.gives.map((itemId) => ({ ...blank, itemId, qty: 1 }))
+    const extra = b.kind === 'set-ball' ? ['add-ball'] : b.free ? [b.free] : []
+    return [{ ...blank, ...b.line, qty: 1 }, ...extra.map((itemId) => ({ ...blank, itemId, qty: 1 }))]
+  })
+}

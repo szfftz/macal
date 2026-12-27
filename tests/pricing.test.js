@@ -1,0 +1,92 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { ITEMS, SWEET_CARD, ONE_PLUS_ONE, SET_DRINKS, MORNING_DRINKS, CATEGORIES } from '../src/data/menu.js'
+import { unitPrice, quote, bestDiscounts, suggestSet, warnings, isAvailable, sweetCardValid } from '../src/lib/pricing.js'
+import { hasArt, artFor } from '../src/lib/art.js'
+
+const menu = Object.fromEntries(ITEMS.map((i) => [i.id, i]))
+const L = (itemId, qty = 1, extra = {}) => ({ key: itemId + JSON.stringify(extra), itemId, qty, ...extra })
+const both = { sweetCard: true, onePlusOne: true }
+
+test('菜單資料：id 不重複，所有參照都存在', () => {
+  assert.equal(Object.keys(menu).length, ITEMS.length)
+  const refs = [...SWEET_CARD.a, ...SWEET_CARD.b, ...ONE_PLUS_ONE.whites, ...ONE_PLUS_ONE.tiers.flatMap((t) => t.reds), ...SET_DRINKS, ...MORNING_DRINKS]
+  for (const id of refs) assert.ok(menu[id], id)
+  for (const i of ITEMS) assert.ok(CATEGORIES.some((c) => c.id === i.cat), i.cat)
+})
+
+test('套餐價', () => {
+  assert.deepEqual(['A', 'B', 'C', 'D', 'E'].map((tier) => unitPrice(L('bigmac', 1, { tier, drink: 'cola-m' }), menu)), [148, 153, 167, 182, 182])
+  assert.deepEqual(['MD', 'MC', 'MB', 'MA'].map((tier) => unitPrice(L('m-sausage-egg', 1, { tier, drink: 'lemon-m' }), menu)), [85, 95, 105, 125])
+})
+
+test('套餐升級補差價，便宜的不退', () => {
+  assert.equal(unitPrice(L('bigmac', 1, { tier: 'A', drink: 'latte' }), menu), 148 + 39)
+  assert.equal(unitPrice(L('bigmac', 1, { tier: 'A', drink: 'cola-m', largeFries: true }), menu), 164)
+})
+
+test('甜心卡：送 B 區、同一件不能又買又送、一次最多三組', () => {
+  assert.equal(quote([L('fries-l'), L('americano')], menu, { sweetCard: true }).total, 66)
+  assert.equal(quote([L('americano')], menu, { sweetCard: true }).total, 50)
+  assert.equal(quote([L('americano', 2)], menu, { sweetCard: true }).total, 50)
+  assert.equal(quote([L('americano', 10)], menu, { sweetCard: true }).total, 350)
+  assert.equal(quote([L('fries-l'), L('americano')], menu, { sweetCard: true, buyCard: true }).total, 105)
+})
+
+test('套餐內的品項不參與甜心卡', () => {
+  assert.equal(quote([L('nug6', 1, { tier: 'A', drink: 'cola-m' }), L('cone')], menu, both).saved, 0)
+})
+
+test('1+1 自動配對', () => {
+  assert.equal(quote([L('mcchicken'), L('cola-s')], menu, both).total, 50)
+  assert.equal(quote([L('fish'), L('cola-s')], menu, both).total, 69)
+  assert.equal(quote([L('mcchicken'), L('cola-s')], menu, {}).total, 81)
+})
+
+test('最佳解與暴力搜尋一致', () => {
+  const ids = ['nug4', 'nug6', 'oreo', 'americano', 'fries-s', 'tea-hot', 'cola-s', 'soup-s', 'mcchicken', 'fries-l', 'cone', 'cola-m']
+  const brute = (units, left) => {
+    if (units.length < 2) return 0
+    const [x, ...rest] = units
+    let best = brute(rest, left)
+    rest.forEach((y, i) => {
+      const others = rest.filter((_, j) => j !== i)
+      for (const [p, q] of [[x, y], [y, x]]) {
+        if (left && SWEET_CARD.a.includes(p) && SWEET_CARD.b.includes(q)) best = Math.max(best, menu[q].price + brute(others, left - 1))
+        for (const t of ONE_PLUS_ONE.tiers)
+          if (t.reds.includes(p) && ONE_PLUS_ONE.whites.includes(q)) best = Math.max(best, menu[p].price + menu[q].price - t.price + brute(others, left))
+      }
+    })
+    return best
+  }
+  let seed = 7
+  const rnd = (n) => (seed = (seed * 48271) % 2147483647) % n
+  for (let k = 0; k < 150; k++) {
+    const units = Array.from({ length: 2 + rnd(6) }, () => ids[rnd(ids.length)])
+    const counts = {}
+    for (const u of units) counts[u] = (counts[u] || 0) + 1
+    assert.equal(bestDiscounts(counts, menu, both).saved, brute(units, 3), units.join())
+  }
+})
+
+test('套餐建議', () => {
+  const s = suggestSet([L('bigmac'), L('fries-m'), L('cola-m')], menu, both, SET_DRINKS)
+  assert.equal(s.saved, 18)
+  assert.equal(quote(s.next, menu, both).total, 148)
+  assert.equal(suggestSet([L('bigmac'), L('cola-m')], menu, both, SET_DRINKS), null)
+})
+
+test('供應期限與提醒', () => {
+  assert.equal(isAvailable(menu['big-arch'], '2027-01-19'), true)
+  assert.equal(isAvailable(menu['big-arch'], '2027-01-20'), false)
+  assert.equal(sweetCardValid('2027-04-01'), false)
+  assert.equal(warnings([L('hash'), L('fries-s')], menu).length, 1)
+  assert.equal(warnings([L('add-ball')], menu).length, 1)
+})
+
+test('每個品項都有插圖', () => {
+  for (const i of ITEMS) {
+    assert.ok(hasArt(i.id), i.id)
+    assert.doesNotMatch(artFor(i.id), /NaN|undefined/, i.id)
+  }
+})

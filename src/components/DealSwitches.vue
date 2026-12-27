@@ -1,0 +1,21 @@
+<script setup>
+import { SWEET_CARD } from '../data/menu.js'
+defineProps({ cardValid: Boolean, couponCount: Number, finder: Boolean })
+const opts = defineModel({ type: Object })
+defineEmits(['coupons'])
+</script>
+
+<template>
+  <div class="switches">
+    <label class="check"><input v-model="opts.sweetCard" type="checkbox" :disabled="!cardValid"> 使用甜心卡（買 A 送 B）</label>
+    <label v-if="opts.sweetCard && cardValid" class="check sub"><input v-model="opts.buyCard" type="checkbox"> 還沒有卡，這次一起買 +${{ SWEET_CARD.price }}</label>
+    <p v-if="!cardValid" class="hint">甜心卡效期 {{ SWEET_CARD.from }} 至 {{ SWEET_CARD.until }}，今天不能用。</p>
+    <label class="check"><input v-model="opts.onePlusOne" type="checkbox"> 單點可湊 1+1</label>
+    <template v-if="finder">
+      <label class="check"><input v-model="opts.vip" type="checkbox"> 有得來速 VIP 卡（走得來速）</label>
+      <label class="check"><input v-model="opts.bigger" type="checkbox"> 更便宜的話，小份可以換大份</label>
+    </template>
+    <label class="check"><input v-model="opts.split" type="checkbox"> 願意分開結帳，多用幾張券</label>
+    <button type="button" class="link start" @click="$emit('coupons')">{{ couponCount ? `已啟用 ${couponCount} 張優惠券` : '加入 APP 券或問卷禮' }}</button>
+  </div>
+</template>

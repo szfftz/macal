@@ -1,0 +1,72 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { ITEMS } from '../src/data/menu.js'
+import { quote } from '../src/lib/pricing.js'
+import { findBest, planToLines } from '../src/lib/finder.js'
+
+const menu = Object.fromEntries(ITEMS.map((i) => [i.id, i]))
+const base = { onePlusOne: true, sweetCard: false, buyCard: false, vip: false, split: false, bigger: true }
+const find = (wants, o = {}, coupons = [], x = {}) => findBest(wants, menu, { ...base, ...o }, coupons, { period: 'day', ...x })
+const C = {
+  bogo: { type: 'bogo', buy: 'fries-l' }, survey: { type: 'buyget', buy: 'fish', get: ['fries-s', 'cone', 'hash'] },
+  setget: { type: 'setget', get: ['soup-s', 'fries-m'] }, spend: { type: 'spend', min: 250, get: ['fries-m'] }, price: { type: 'price', buy: 'nug10', price: 79 },
+}
+const cartTotal = (plan, o, coupons) => quote(planToLines(plan).map((l, key) => ({ ...l, key })), menu, { ...base, ...o }, coupons).total
+
+test('大麥克＋中薯＋可樂 → 經典配餐', () => {
+  const r = find({ bigmac: 1, 'fries-m': 1, 'cola-m': 1 })
+  assert.equal(r.cost, 148); assert.equal(r.singles, 166)
+})
+test('麥香雞＋小可樂 → 1+1', () => assert.equal(find({ mcchicken: 1, 'cola-s': 1 }).cost, 50))
+test('甜心卡：買便宜的 A 送想喝的', () => {
+  const r = find({ americano: 1 }, { sweetCard: true })
+  assert.equal(r.cost, 38); assert.equal(r.surplus.length, 1)
+  assert.equal(find({ americano: 1 }, { sweetCard: true, buyCard: true }).cost, 50)
+})
+test('問卷禮與 APP 券', () => {
+  assert.equal(find({ fish: 1, cone: 1 }, {}, [C.survey]).cost, 52)
+  assert.equal(find({ 'fries-l': 2 }, {}, [C.bogo]).cost, 66)
+  assert.equal(find({ 'fries-l': 4 }, {}, [C.bogo]).cost, 198)
+  assert.equal(find({ nug10: 1 }, {}, [C.price]).cost, 79)
+  assert.equal(find({ bigmac: 1, 'fries-l': 1, 'cola-m': 1, 'soup-s': 1 }, {}, [C.setget]).cost, 164)
+})
+test('同一筆只用一張券，分開結帳才能都用', () => {
+  const w = { fish: 1, cone: 1, 'fries-l': 2 }
+  assert.equal(find(w, {}, [C.survey, C.bogo]).cost, 52 + 18 + 66)
+  assert.equal(find(w, { split: true }, [C.survey, C.bogo]).cost, 52 + 66)
+})
+test('滿額券要達標', () => {
+  assert.equal(find({ 'dbl-qp': 2, 'fries-m': 1 }, {}, [C.spend]).cost, 264)
+  assert.equal(find({ bigmac: 1, 'fries-m': 1 }, {}, [C.spend]).cost, 128)
+})
+test('VIP 卡要有其他消費', () => {
+  assert.equal(find({ cone: 1 }, { vip: true }).cost, 18)
+  assert.equal(find({ bigmac: 1, 'fries-s': 1 }, { vip: true }).cost, 88)
+})
+test('都可以與早餐', () => {
+  assert.equal(find({ '*burger': 1, '*drink': 1 }).cost, 50)
+  assert.equal(find({ 'm-sausage-egg': 1, hash: 1, 'cola-m': 1 }, {}, [], { period: 'morning' }).cost, 105)
+})
+test('空願望', () => assert.equal(find({}), null))
+
+test('隨機：精簡候選與完整候選同價，放進購物車不會更貴', () => {
+  const ids = ['bigmac', 'mcchicken', 'nug4', 'nug6', 'fish', 'fries-s', 'fries-m', 'fries-l', 'cola-s', 'cola-m', 'americano', 'cone', 'oreo', 'soup-s', 'sweet-ball', '*burger', '*drink', '*fries', '*sweet']
+  let seed = 11
+  const rnd = (n) => (seed = (seed * 48271) % 2147483647) % n
+  for (let k = 0; k < 40; k++) {
+    const wants = {}
+    for (let i = 0; i < 2 + rnd(3); i++) { const id = ids[rnd(ids.length)]; wants[id] = (wants[id] || 0) + 1 }
+    const o = { sweetCard: !!rnd(2), split: !!rnd(2), vip: !!rnd(2), bigger: !!rnd(2) }
+    const cs = Object.values(C).filter(() => rnd(2))
+    const plan = find(wants, o, cs)
+    const label = JSON.stringify([wants, o, cs])
+    assert.equal(plan.cost, find(wants, o, cs, { full: true }).cost, label)
+    assert.ok(cartTotal(plan, o, cs) <= plan.cost, `cart ${cartTotal(plan, o, cs)} > ${plan.cost} ${label}`)
+  }
+})
+test('12 樣東西也要夠快', () => {
+  const t = performance.now()
+  find({ bigmac: 1, 'qp': 1, mcchicken: 2, nug6: 1, 'fries-m': 1, 'fries-l': 1, 'cola-m': 1, latte: 1, americano: 1, cone: 1, oreo: 1, '*drink': 1 }, { sweetCard: true, split: true }, Object.values(C))
+  const ms = performance.now() - t
+  console.log('12 樣耗時 ms', Math.round(ms)); assert.ok(ms < 5000)
+})

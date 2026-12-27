@@ -1,0 +1,114 @@
+import {
+  DAY_TIERS, MORNING_TIERS, SET_DRINK_CREDIT, LARGE_FRIES_UPGRADE, ONE_PLUS_ONE, SWEET_CARD,
+} from '../data/menu.js'
+import { bestWithCoupons } from './coupons.js'
+
+const TIERS = [...DAY_TIERS, ...MORNING_TIERS]
+export const tierOf = (id) => TIERS.find((t) => t.id === id)
+
+export const isAvailable = (item, today) => !item.until || today <= item.until
+export const sweetCardValid = (today) => today >= SWEET_CARD.from && today <= SWEET_CARD.until
+
+export function tiersFor(item) {
+  if (!item.set) return []
+  const all = item.set === 'day' ? DAY_TIERS : MORNING_TIERS
+  return item.tiers ? all.filter((t) => item.tiers.includes(t.id)) : all
+}
+
+export const drinkSurcharge = (drink) => Math.max(0, drink.price - SET_DRINK_CREDIT)
+
+/** 一行的單價。line = { itemId, qty, tier?, drink?, largeFries?, choices? } */
+export function unitPrice(line, menu) {
+  let price = menu[line.itemId].price
+  const tier = tierOf(line.tier)
+  if (!tier) return price
+  price += tier.surcharge
+  if (tier.id.length === 1 && tier.drink && line.drink) price += drinkSurcharge(menu[line.drink])
+  if (tier.fries && line.largeFries) price += LARGE_FRIES_UPGRADE.price
+  return price
+}
+
+/** 列出從 counts 取最多 max 件 B 區品項的所有組合 */
+function* pickFree(ids, counts, max, start = 0, picked = []) {
+  yield picked
+  if (picked.length === max) return
+  for (let i = start; i < ids.length; i++) {
+    const used = picked.filter((p) => p === ids[i]).length
+    if (used < (counts[ids[i]] || 0)) yield* pickFree(ids, counts, max, i, [...picked, ids[i]])
+  }
+}
+
+function matchOnePlusOne(counts, menu) {
+  const expand = (ids) => ids.flatMap((id) => Array(counts[id] || 0).fill(id))
+  // 每組省下 = (紅區單點價 − 組合價) + 白區單點價，兩邊各自由大到小配對就是最佳解
+  const reds = ONE_PLUS_ONE.tiers
+    .flatMap((t) => expand(t.reds).map((id) => ({ id, price: t.price, gain: menu[id].price - t.price })))
+    .sort((x, y) => y.gain - x.gain)
+  const whites = expand(ONE_PLUS_ONE.whites).sort((x, y) => menu[y].price - menu[x].price)
+  const pairs = []
+  for (let i = 0; i < Math.min(reds.length, whites.length); i++) {
+    const saved = reds[i].gain + menu[whites[i]].price
+    if (saved <= 0) break
+    pairs.push({ red: reds[i].id, white: whites[i], price: reds[i].price, saved })
+  }
+  return pairs
+}
+
+/** 單點品項在甜心卡與 1+1 之間的最省分配。每件商品只能用在一個優惠。 */
+export function bestDiscounts(counts, menu, { sweetCard, onePlusOne }) {
+  const redGain = {}
+  for (const t of ONE_PLUS_ONE.tiers) for (const id of t.reds) redGain[id] = menu[id].price - t.price
+  let best = { sweet: [], combos: [], saved: 0 }
+  for (const free of pickFree(SWEET_CARD.b, counts, sweetCard ? SWEET_CARD.maxPerOrder : 0)) {
+    const left = { ...counts }
+    for (const id of free) left[id]--
+    // 付費的 A 區品項，優先用掉對 1+1 沒幫助的
+    const paid = SWEET_CARD.a
+      .flatMap((id) => Array(left[id] || 0).fill(id))
+      .sort((x, y) => (redGain[x] ?? -Infinity) - (redGain[y] ?? -Infinity) || 0)
+    if (paid.length < free.length) continue
+    const sweet = free.map((id, i) => ({ buy: paid[i], free: id, saved: menu[id].price }))
+    for (const p of sweet) left[p.buy]--
+    const combos = onePlusOne ? matchOnePlusOne(left, menu) : []
+    const saved = [...sweet, ...combos].reduce((s, p) => s + p.saved, 0)
+    if (saved > best.saved) best = { sweet, combos, saved }
+  }
+  return best
+}
+
+export function quote(lines, menu, opts = {}, coupons = []) {
+  const subtotal = lines.reduce((s, l) => s + unitPrice(l, menu) * l.qty, 0)
+  const counts = {}
+  for (const l of lines) if (!l.tier) counts[l.itemId] = (counts[l.itemId] || 0) + l.qty
+  const hasDaySet = lines.some((l) => DAY_TIERS.some((t) => t.id === l.tier))
+  const deals = bestWithCoupons(counts, menu, opts, coupons, { subtotal, hasDaySet })
+  const cardFee = opts.sweetCard && opts.buyCard ? SWEET_CARD.price : 0
+  return { subtotal, ...deals, cardFee, total: subtotal - deals.saved + cardFee }
+}
+
+/** 單點主餐＋中／大薯＋飲料若改成經典配餐更便宜，回傳改法與省下金額 */
+export function suggestSet(lines, menu, opts, setDrinks, coupons = []) {
+  const now = quote(lines, menu, opts, coupons).total
+  const singles = lines.filter((l) => !l.tier)
+  const take = (list, key) => list.flatMap((l) => (l.key === key ? (l.qty > 1 ? [{ ...l, qty: l.qty - 1 }] : []) : [l]))
+  let best = null
+  for (const main of singles.filter((l) => menu[l.itemId].set === 'day'))
+    for (const fries of singles.filter((l) => ['fries-m', 'fries-l'].includes(l.itemId)))
+      for (const drink of singles.filter((l) => setDrinks.includes(l.itemId))) {
+        const set = { key: 'suggested', itemId: main.itemId, qty: 1, tier: 'A', drink: drink.itemId, largeFries: fries.itemId === 'fries-l' }
+        const next = [...[main, fries, drink].reduce((acc, l) => take(acc, l.key), lines), set]
+        const saved = now - quote(next, menu, opts, coupons).total
+        if (saved > 0 && (!best || saved > best.saved)) best = { saved, set, next }
+      }
+  return best
+}
+
+export function warnings(lines, menu) {
+  const out = []
+  const times = new Set(lines.map((l) => menu[l.itemId].time).filter(Boolean))
+  if (times.size > 1) out.push('餐點混了早餐與 10:30 後供應的品項，可能無法同一次點到。')
+  const sets = lines.filter((l) => l.tier).reduce((s, l) => s + l.qty, 0)
+  const addons = lines.filter((l) => menu[l.itemId].needs === 'set').reduce((s, l) => s + l.qty, 0)
+  if (addons > 0 && sets === 0) out.push('地瓜球加購價要搭配套餐，請加一份套餐或改點單點價。')
+  return out
+}

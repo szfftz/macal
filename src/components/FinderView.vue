@@ -1,0 +1,140 @@
+<script setup>
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { CATEGORIES } from '../data/menu.js'
+import { couponTitle } from '../data/coupons.js'
+import { MAX_WANTS, WILDCARDS, periodOf } from '../lib/finder.js'
+import { tierOf } from '../lib/pricing.js'
+import DealSwitches from './DealSwitches.vue'
+import FoodArt from './FoodArt.vue'
+
+const props = defineProps({ menu: Object, items: Array, period: String, coupons: Array, cardValid: Boolean, activeOpts: Object })
+const opts = defineModel('opts', { type: Object })
+const wants = defineModel('wants', { type: Object })
+const emit = defineEmits(['use', 'coupons'])
+const query = ref('')
+const plan = ref(null)
+const busy = ref(false)
+const failed = ref(false)
+
+const fits = (p) => !p || p === 'all' || p === props.period
+const wildcards = computed(() => WILDCARDS.filter((w) => fits(w.period)))
+const groups = computed(() => {
+  const q = query.value.trim().toLowerCase()
+  return CATEGORIES.map((c) => ({
+    ...c,
+    items: props.items.filter((i) => i.cat === c.id && !i.choose && !['addon', 'share'].includes(i.cat) && fits(periodOf(i)) && (!q || i.name.toLowerCase().includes(q))),
+  })).filter((c) => c.items.length)
+})
+const nameOf = (id) => WILDCARDS.find((w) => w.id === id)?.name ?? props.menu[id].name
+const total = computed(() => Object.values(wants.value).reduce((s, n) => s + n, 0))
+const full = computed(() => total.value >= MAX_WANTS)
+function change(id, d) {
+  if (d > 0 && full.value) return
+  const n = (wants.value[id] || 0) + d
+  if (n > 0) wants.value[id] = n
+  else delete wants.value[id]
+}
+
+let worker = null
+let job = 0
+let timer = null
+function stop() { worker?.terminate(); worker = null }
+function search() {
+  clearTimeout(timer)
+  if (busy.value) stop() // 前一次還沒算完就不用算了
+  failed.value = false
+  const id = ++job
+  if (!total.value) { plan.value = null; busy.value = false; return }
+  busy.value = true
+  timer = setTimeout(() => {
+    if (!worker) {
+      worker = new Worker(new URL('../lib/finder.worker.js', import.meta.url), { type: 'module' })
+      worker.onmessage = ({ data }) => { if (data.id === job) { plan.value = data.plan; busy.value = false; failed.value = !data.plan } }
+      worker.onerror = () => { busy.value = false; failed.value = true; stop() }
+    }
+    const open = Object.fromEntries(props.items.map((i) => [i.id, i]))
+    worker.postMessage(JSON.parse(JSON.stringify({ id, wants: wants.value, menu: open, opts: props.activeOpts, coupons: props.coupons, period: props.period })))
+  }, 150)
+}
+watch(() => [wants.value, props.items, props.activeOpts, props.coupons, props.period], search, { deep: true, immediate: true })
+onBeforeUnmount(() => { clearTimeout(timer); stop() })
+
+const KIND = { single: '單點', set: '套餐', 'set-ball': '套餐加購', combo: '1+1', sweet: '甜心卡', coupon: '優惠券', vip: 'VIP 卡' }
+function describe(b) {
+  const n = (id) => props.menu[id].name
+  if (b.kind === 'sweet') return { title: `買${n(b.gives[0])}，送${n(b.gives[1])}` }
+  if (b.kind === 'coupon' && !b.line) return { title: couponTitle(b.coupon, props.menu), sub: b.free ? `拿${n(b.free)}` : '' }
+  if (b.line) return {
+    title: `${n(b.line.itemId)}．${tierOf(b.line.tier).name}`,
+    sub: [...b.gives.slice(1).map(n), b.also].filter(Boolean).join('＋'),
+  }
+  return { title: b.gives.map(n).join('＋') }
+}
+const steps = computed(() => (plan.value?.steps ?? []).map((b) => ({ ...b, ...describe(b), tag: KIND[b.kind] })).sort((a, b) => b.cost - a.cost))
+const showAnswer = () => document.getElementById('answer').scrollIntoView({
+  behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start',
+})
+</script>
+
+<template>
+  <div class="layout finder">
+    <main>
+      <h2>我想吃什麼</h2>
+      <p class="hint">點選想吃的，沒有特別指定就選「都可以」。最多 {{ MAX_WANTS }} 樣。</p>
+      <div class="chips">
+        <button v-for="w in wildcards" :key="w.id" type="button" class="chip gold" :class="{ on: wants[w.id] }" :disabled="full" @click="change(w.id, 1)">
+          {{ w.name }}<b v-if="wants[w.id]"> ×{{ wants[w.id] }}</b>
+        </button>
+      </div>
+      <input v-model="query" type="search" class="wide" placeholder="搜尋指定餐點" aria-label="搜尋指定餐點">
+      <p v-if="!groups.length" class="empty">找不到「{{ query }}」，換個關鍵字試試。</p>
+      <details v-for="(g, i) in groups" :key="g.id + !!query" :open="!!query || i === 0">
+        <summary>{{ g.name }}</summary>
+        <div class="picks">
+          <button v-for="it in g.items" :key="it.id" type="button" class="pick" :class="{ on: wants[it.id] }" :disabled="full" @click="change(it.id, 1)">
+            <FoodArt :id="it.id" /><span>{{ it.name }}</span><b v-if="wants[it.id]">×{{ wants[it.id] }}</b>
+          </button>
+        </div>
+      </details>
+    </main>
+
+    <aside class="panel">
+      <section class="receipt" aria-label="最省買法">
+        <header><h2>想吃的</h2><button v-if="total" type="button" class="link" @click="wants = {}">清空</button></header>
+        <p v-if="!total" class="empty">先選想吃的，最省的買法會出現在這裡。</p>
+        <ul v-else class="lines two">
+          <li v-for="(q, id) in wants" :key="id">
+            <div class="what">{{ nameOf(id) }}</div>
+            <div class="stepper small">
+              <button type="button" :aria-label="`減少 ${nameOf(id)}`" @click="change(id, -1)">−</button><output>{{ q }}</output>
+              <button type="button" :aria-label="`增加 ${nameOf(id)}`" :disabled="full" @click="change(id, 1)">+</button>
+            </div>
+          </li>
+        </ul>
+        <DealSwitches v-model="opts" finder :card-valid="cardValid" :coupon-count="coupons.length" @coupons="emit('coupons')" />
+
+        <div id="answer" aria-live="polite" :aria-busy="busy" :class="{ busy }">
+          <p v-if="failed && !busy" class="notice">這個時段湊不出這些餐點，請切換時段或換一樣。</p>
+          <template v-else-if="plan && total">
+            <h3>最省這樣買</h3>
+            <ol class="steps">
+              <li v-for="(s, i) in steps" :key="i"><span class="tag">{{ s.tag }}</span><div>{{ s.title }}<small v-if="s.sub">{{ s.sub }}</small></div><span class="num">${{ s.cost }}</span></li>
+              <li v-if="plan.cardFee"><span class="tag">甜心卡</span><div>買一張卡</div><span class="num">${{ plan.cardFee }}</span></li>
+            </ol>
+            <p v-if="plan.surplus.length" class="hint">還會多拿到：{{ plan.surplus.join('、') }}</p>
+            <dl class="sum">
+              <div><dt>全部單點</dt><dd>${{ plan.singles }}</dd></div>
+              <div v-if="plan.singles > plan.cost" class="off"><dt>省下</dt><dd>${{ plan.singles - plan.cost }}</dd></div>
+              <div class="total"><dt>應付</dt><dd>${{ plan.cost }}</dd></div>
+            </dl>
+            <button type="button" class="primary block" :disabled="busy" @click="emit('use', plan)">換成這份點餐單</button>
+          </template>
+          <p v-else-if="busy" class="empty">計算中…</p>
+        </div>
+      </section>
+    </aside>
+    <button v-if="total" type="button" class="mobile-bar" @click="showAnswer">
+      <span>{{ total }} 樣</span><b>{{ busy ? '計算中…' : plan ? `最省 $${plan.cost}` : '湊不出來' }}</b><span>看買法</span>
+    </button>
+  </div>
+</template>
