@@ -21,12 +21,12 @@ const onApp = (e) => { if (e.target.checked && !picked.value && coupons.value.le
     <div class="have">
       <label v-if="cardValid" class="check"><input v-model="opts.sweetCard" type="checkbox"><FoodArt id="sweet-card" class="mini" />有甜心卡</label>
       <label class="check"><input v-model="opts.app" type="checkbox" @change="onApp"><FoodArt id="app-icon" class="mini" />有 APP</label>
-      <button v-if="opts.app && coupons.length" type="button" class="choose" @click="sheet.showModal()">選優惠券<span v-if="picked" class="picked">已選 {{ picked }} 張</span><svg class="chevron" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" /></svg></button>
+      <button v-if="opts.app && coupons.length" type="button" class="choose" @click="sheet.showModal()">選 APP 優惠券<span v-if="picked" class="picked">已選 {{ picked }} 張</span><svg class="chevron" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" /></svg></button>
     </div>
     <p v-if="opts.app && !coupons.length" class="empty">目前沒有可用的優惠券。</p>
     <CouponStatus :hints="hints" :coupons="coupons" :menu="menu" used @add="$emit('add', $event)" />
     <dialog ref="sheet" class="picker" aria-labelledby="coupon-title" @click.self="sheet.close()">
-      <header><h2 id="coupon-title">選優惠券</h2><button type="button" class="icon" aria-label="關閉" @click="sheet.close()">✕</button></header>
+      <header><h2 id="coupon-title">選 APP 優惠券</h2><button type="button" class="icon" aria-label="關閉" @click="sheet.close()">✕</button></header>
       <div class="coupon-scroll"><ul class="coupon-list">
         <li v-for="c in coupons" :key="c.id">
           <label class="check">
