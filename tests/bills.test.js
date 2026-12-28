@@ -62,3 +62,13 @@ test('分開結帳：比較便宜才提醒', () => {
   assert.equal(comparePay(lines, menu, { onePlusOne: true }, []).offer, null)
   assert.equal(comparePay([], menu, both, []).offer, null)
 })
+
+test('VIP 卡＋加肉片時，滿額券那筆不能靠 VIP 那筆湊門檻', () => {
+  const lines = [L('add-vip', 1, { choices: ['薯餅'] }), L('bigmac', 1, { patty: true }), L('fries-m'), L('fries-l')]
+  const spend = { id: 'sp', kind: 'app', type: 'spend', min: 150, get: ['fries-m'] }
+  const { one, many, offer } = comparePay(lines, menu, { onePlusOne: true, sweetCard: true }, [spend])
+  assert.equal(many.total, one.total); assert.equal(offer, null)
+  // 加肉片的漢堡可以當 VIP 那筆的其他消費，其餘照樣湊 1+1
+  const combo = [lines[0], lines[1], L('mcchicken'), L('cola-s')]
+  assert.equal(comparePay(combo, menu, { onePlusOne: true }, []).many.combos.length, 1)
+})

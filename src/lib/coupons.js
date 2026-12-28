@@ -26,10 +26,11 @@ function uses(coupon, counts, menu, ctx, used) {
  * 分開結帳又用 VIP 卡時，VIP 那筆要有其他消費，所以留一樣（單點或一份套餐）不套優惠。
  */
 export function bestWithCoupons(counts, menu, opts, coupons, ctx) {
-  if (!opts.split || !counts['add-vip'] || ctx.patty) return solve(counts, menu, opts, coupons, ctx)
+  if (!opts.split || !counts['add-vip']) return solve(counts, menu, opts, coupons, ctx)
   // 滿額券的門檻會被 VIP 那筆分走，不一起算
   const list = coupons.filter((c) => c.type !== 'spend')
   const tries = [
+    ...(ctx.patty ? [[counts, ctx]] : []), // 加肉片的漢堡本來就不套優惠
     ...Object.keys(counts).filter((id) => counts[id] > 0 && menu[id].cat !== 'addon').map((id) => [{ ...counts, [id]: counts[id] - 1 }, ctx]),
     ...Object.keys(ctx.sets).filter((t) => ctx.sets[t] > 0).map((t) => [counts, { ...ctx, sets: { ...ctx.sets, [t]: ctx.sets[t] - 1 } }]),
   ]

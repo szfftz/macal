@@ -11,6 +11,7 @@ export const CATEGORIES = [
   { id: 'chicken', name: '雞肉．魚堡', period: 'day' },
   { id: 'breakfast', name: '早餐', period: 'morning' },
   { id: 'sweet', name: '甜心卡', period: 'all' }, // 內容取自 SWEET_CARD，不是品項的 cat
+  { id: 'vip', name: '得來速 VIP 卡', period: 'all' }, // 只放 add-vip，勾了才出現
   { id: 'salad', name: '沙拉', period: 'day' },
   { id: 'limited', name: '期間限定', period: 'day' },
   { id: 'combo', name: '1+1 星級點', period: 'day' },

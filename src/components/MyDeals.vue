@@ -21,6 +21,7 @@ const onApp = (e) => { if (e.target.checked && !picked.value && coupons.value.le
     <div class="have">
       <label v-if="cardValid" class="check"><input v-model="opts.sweetCard" type="checkbox"><FoodArt id="sweet-card" class="mini" />有甜心卡</label>
       <label class="check"><input v-model="opts.app" type="checkbox" @change="onApp"><FoodArt id="app-icon" class="mini" />有 APP</label>
+      <label class="check"><input v-model="opts.vip" type="checkbox"><FoodArt id="add-vip" class="mini" />有得來速 VIP 卡</label>
       <button v-if="opts.app && coupons.length" type="button" class="choose" @click="sheet.showModal()">選 APP 優惠券<span v-if="picked" class="picked">已選 {{ picked }} 張</span><svg class="chevron" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" /></svg></button>
     </div>
     <p v-if="opts.app && !coupons.length" class="empty">目前沒有可用的優惠券。</p>

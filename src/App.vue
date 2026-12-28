@@ -22,6 +22,7 @@ const known = new Set(available.map((i) => i.id))
 
 const lines = ref((saved.lines ?? []).filter((l) => known.has(l.itemId) && (!l.drink || known.has(l.drink))))
 const opts = ref({ sweetCard: false, app: (saved.coupons ?? []).some((c) => c.on), onePlusOne: true, vip: false, bigger: true, split: false, ...saved.opts })
+if (lines.value.some((l) => l.itemId === 'add-vip')) opts.value.vip = true // 以前點過的照樣保留
 const view = ref(saved.view === 'finder' ? 'finder' : 'menu')
 const sheet = ref(false)
 const wants = ref(Object.fromEntries(Object.entries(saved.wants ?? {}).filter(([id]) => id[0] === '*' || known.has(id))))
@@ -38,6 +39,13 @@ watch([lines, opts, wants, coupons, view], () => {
     localStorage.setItem(STORE, JSON.stringify({ lines: lines.value, opts: opts.value, wants: wants.value, coupons: coupons.value.map(({ id, on }) => ({ id, on })), view: view.value }))
   } catch { /* 無痕模式等情況存不了，不影響試算 */ }
 }, { deep: true })
+
+// 取消勾選 VIP 卡，就拿掉 +10 元那一項
+watch(() => opts.value.vip, (on) => {
+  if (on) return
+  undo.value = null
+  lines.value = lines.value.filter((l) => l.itemId !== 'add-vip')
+})
 
 const menu = Object.fromEntries(ITEMS.map((i) => [i.id, i]))
 const cardValid = sweetCardValid(today)
@@ -60,8 +68,10 @@ const sections = computed(() => {
   const fits = (t) => !t || t === 'all' || t === period.value
   const pickItems = (test) => available.filter(test)
   return CATEGORIES.filter((c) => q || fits(c.period)).map((c) => {
+    if (c.id === 'vip')
+      return { ...c, groups: opts.value.vip ? [{ id: 'vip', items: pickItems((i) => i.id === 'add-vip' && (!q || i.name.toLowerCase().includes(q))) }] : [] }
     if (c.id !== 'sweet')
-      return { ...c, groups: [{ id: c.id, items: pickItems((i) => i.cat === c.id && (q ? isListed(i, period.value) && i.name.toLowerCase().includes(q) : fits(i.time))) }] }
+      return { ...c, groups: [{ id: c.id, items: pickItems((i) => i.cat === c.id && i.id !== 'add-vip' && (q ? isListed(i, period.value) && i.name.toLowerCase().includes(q) : fits(i.time))) }] }
     if (q || !activeOpts.value.sweetCard) return { ...c, groups: [] } // 沒勾甜心卡不顯示；搜尋時不重複列出
     const zoneItems = (ids) => pickItems((i) => ids.includes(i.id) && isListed(i, period.value) && fits(i.time))
     return { ...c, groups: [
