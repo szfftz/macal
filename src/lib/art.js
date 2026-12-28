@@ -183,7 +183,7 @@ const ART = {
   oj: () => bottle('#f9a83a', '#83c04e'), water: () => bottle('#cfe8f3', '#4a90b8'),
   americano: () => hot('#7a4a2b'), 'americano-g': () => hot('#ffc72c'), 'americano-gl': () => cup(coffee, 2, true, '#ffc72c'), latte: () => hot(latte), 'latte-l': () => cup(latte, 2, false, '#fff6e6'), 'latte-g': () => cup(latte, 1, false, '#ffc72c'),
   'capp-hot': () => hot('#e6c9a0'), 'capp-ice': () => cup(coffee, 1, true, '#fff6e6'),
-  'add-vip': () => g('rotate(-5 48 40)', r(10, 14, 76, 50, 9, '#5a4a6b') + r(10, 23, 76, 8, 0, '#ffd45e') + r(18, 48, 24, 5, 2.5, '#ffffff90') + r(18, 40, 16, 4, 2, '#ffffff60') + faceOn('#5a4a6b', 65, 46, 0.95)),
+  'add-vip': () => g('rotate(-8 48 40)', r(13, 16, 74, 50, 12, '#d39a12') + r(10, 12, 74, 50, 12, '#ffc72c') + r(16, 18, 62, 38, 8, 'none', 'stroke="#e0a61a" stroke-width="2"') + r(22, 21, 15, 5.5, 2.7, '#c48c10') + r(59, 21, 15, 5.5, 2.7, '#c48c10') + shine(30, 16, 8, 1.8, -14) + face(48, 41, 1.05)),
   'add-sauce': () => p('M17 28h62l-6 37q-1 5-6 5H29q-5 0-6-5z', '#fffdf8', soft) + el(48, 28, 31, 10, '#f0e6d6') + el(48, 28, 25.5, 7, '#e2703c') + shine(39, 26, 6, 1.5) + face(48, 52, 1.1), 'add-bag': () => bag,
 }
 ART['add-ball'] = ART['sweet-ball']
