@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { CHOICES, artOfName, ITEMS, SWEET_CARD, ONE_PLUS_ONE, SET_DRINKS, MORNING_DRINKS, CATEGORIES } from '../src/data/menu.js'
-import { unitPrice, quote, bestDiscounts, suggestSet, warnings, isAvailable, sweetCardValid, couponUsable, usableOpts } from '../src/lib/pricing.js'
+import { unitPrice, quote, couponHints, bestDiscounts, suggestSet, warnings, isAvailable, sweetCardValid, couponUsable, usableOpts } from '../src/lib/pricing.js'
 import { hasArt, artFor } from '../src/lib/art.js'
 import { WILDCARDS } from '../src/lib/finder.js'
 
@@ -110,19 +110,17 @@ test('最佳解與暴力搜尋一致', () => {
   }
 })
 
-test('同一筆結帳甜心卡與 1+1 擇一，分開結帳可以都用', () => {
+test('甜心卡與 1+1 擇一', () => {
   const lines = [L('mcchicken'), L('cola-s'), L('fries-l'), L('americano')]
   assert.equal(quote(lines, menu, both).total, 197 - 50)
-  assert.equal(quote(lines, menu, { ...both, split: true }).total, 197 - 50 - 31)
 })
 
 test('用 VIP 卡時不疊其他優惠', () => {
   const lines = [L('mcchicken'), L('cola-s'), L('add-vip')]
   assert.equal(quote(lines, menu, both).total, 91)
-  // 分開結帳時 VIP 那筆也要有其他消費，不能只付 10 元
-  assert.equal(quote(lines, menu, { ...both, split: true }).total, 91)
-  assert.equal(quote([...lines, L('apple-pie')], menu, { ...both, split: true }).total, 100)
-  assert.equal(quote([...lines, L('bigmac', 1, { tier: 'A', drink: 'cola-m' })], menu, { ...both, split: true }).total, 208)
+  // 券被 VIP 卡擋住時要說明
+  const survey = { id: 'a', type: 'buyget', buy: 'mcchicken', get: ['fries-s'] }
+  assert.deepEqual(couponHints([...lines, L('fries-s')], menu, both, [survey]), [{ id: 'a', state: 'limit' }])
   assert.equal(warnings([L('add-vip')], menu).length, 1)
   assert.equal(warnings(lines, menu).length, 0)
 })
@@ -188,7 +186,7 @@ test('分享盒都有寫內容物', () => {
 test('點很多時甜心卡也要夠快', () => {
   const lines = [...new Set([...SWEET_CARD.a, ...SWEET_CARD.b, 'mcchicken', 'cola-s'])].map((id) => L(id, 3))
   const t = performance.now()
-  const r = quote(lines, menu, { ...both, split: true })
+  const r = quote(lines, menu, both)
   const ms = performance.now() - t
   console.log(lines.length * 3, '件耗時 ms', Math.round(ms)); assert.ok(ms < 1000)
   assert.equal(r.saved, r.sweet.concat(r.combos).reduce((s, p) => s + p.saved, 0))

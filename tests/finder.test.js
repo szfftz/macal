@@ -2,10 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { ITEMS } from '../src/data/menu.js'
 import { couponHints, quote } from '../src/lib/pricing.js'
-import { WILDCARDS, canSplit, findBest, planToLines, wantsNow } from '../src/lib/finder.js'
+import { WILDCARDS, findBest, planToLines, wantsNow } from '../src/lib/finder.js'
 
 const menu = Object.fromEntries(ITEMS.map((i) => [i.id, i]))
-const base = { onePlusOne: true, sweetCard: false, vip: false, split: false, bigger: true }
+const base = { onePlusOne: true, sweetCard: false, vip: false, bigger: true }
 const find = (wants, o = {}, coupons = [], x = {}) => findBest(wants, menu, { ...base, ...o }, coupons, { period: 'day', ...x })
 const C = {
   bogo: { type: 'bogo', buy: 'fries-l' }, survey: { type: 'buyget', buy: 'fish', get: ['fries-s', 'cone', 'hash'] },
@@ -29,10 +29,9 @@ test('問卷禮與 APP 券', () => {
   assert.equal(find({ nug10: 1 }, {}, [C.price]).cost, 79)
   assert.equal(find({ bigmac: 1, 'fries-l': 1, 'cola-m': 1, 'soup-s': 1 }, {}, [C.setget]).cost, 164)
 })
-test('同一筆只用一張券，分開結帳才能都用', () => {
+test('一次只用一張券', () => {
   const w = { fish: 1, cone: 1, 'fries-l': 2 }
   assert.equal(find(w, {}, [C.survey, C.bogo]).cost, 52 + 18 + 66)
-  assert.equal(find(w, { split: true }, [C.survey, C.bogo]).cost, 52 + 66)
 })
 test('問卷禮：麥香雞早晚都能用', () => {
   const cs = [{ type: 'buyget', buy: 'mcchicken', get: ['fries-s', 'cone', 'hash'] }]
@@ -51,13 +50,13 @@ test('早餐套餐券', () => {
   assert.equal(cartTotal(r, {}, am), 125)
   assert.equal(find({ bigmac: 1, 'fries-m': 1, 'cola-m': 1 }, {}, am).cost, 148)
 })
-test('一份套餐只能搭一張套餐券，兩份才能用兩張', () => {
+test('兩張套餐券只折一張，挑省最多的', () => {
   const cs = [{ type: 'setget', get: ['fries-s'] }, { type: 'setget', get: ['cola-m'] }]
   const line = (itemId, qty, x = {}) => ({ itemId, qty, tier: null, ...x })
   const cart = (n) => [line('bigmac', n, { tier: 'A', drink: 'cola-m' }), line('fries-s', 1), line('cola-m', 1)]
-  const o = { split: true, onePlusOne: false }
+  const o = { onePlusOne: false }
   assert.equal(quote(cart(1), menu, o, cs).total, 148 + 38)
-  assert.equal(quote(cart(2), menu, o, cs).total, 148 * 2)
+  assert.equal(quote(cart(2), menu, o, cs).total, 148 * 2 + 38)
 })
 test('選了券會說明狀態', () => {
   const fries = { id: 'a', type: 'setget', get: ['fries-s'] }
@@ -92,12 +91,6 @@ test('VIP 卡要有其他消費', () => {
   assert.equal(find({ cone: 1 }, { vip: true }).cost, 18)
   assert.equal(find({ bigmac: 1, 'fries-s': 1 }, { vip: true }).cost, 88)
 })
-test('分開結帳時 VIP 那筆要有沒套優惠的餐點', () => {
-  const w = { mcchicken: 1, 'cola-s': 1, 'fries-s': 1 }
-  const r = find(w, { vip: true, split: true })
-  assert.equal(r.cost, 90); assert.equal(cartTotal(r, { vip: true, split: true }, []), 90)
-  assert.equal(find({ ...w, 'apple-pie': 1 }, { vip: true, split: true }).cost, 100)
-})
 test('套餐券和地瓜球加購可以一起用', () => {
   const r = find({ bigmac: 1, 'fries-m': 1, 'cola-m': 1, 'fries-s': 1, 'sweet-ball': 1 }, {}, [{ type: 'setget', get: ['fries-s'] }])
   assert.equal(r.cost, 198); assert.equal(cartTotal(r, {}, [{ type: 'setget', get: ['fries-s'] }]), 198)
@@ -120,7 +113,7 @@ test('隨機：精簡候選與完整候選同價，放進購物車不會更貴',
   for (let k = 0; k < 40; k++) {
     const wants = {}
     for (let i = 0; i < 2 + rnd(3); i++) { const id = ids[rnd(ids.length)]; wants[id] = (wants[id] || 0) + 1 }
-    const o = { sweetCard: !!rnd(2), split: !!rnd(2), vip: !!rnd(2), bigger: !!rnd(2) }
+    const o = { sweetCard: !!rnd(2), vip: !!rnd(2), bigger: !!rnd(2) }
     const cs = Object.values(C).filter(() => rnd(2))
     const plan = find(wants, o, cs)
     const label = JSON.stringify([wants, o, cs])
@@ -130,7 +123,7 @@ test('隨機：精簡候選與完整候選同價，放進購物車不會更貴',
 })
 test('12 樣東西也要夠快', () => {
   const t = performance.now()
-  find({ bigmac: 1, 'qp': 1, mcchicken: 2, nug6: 1, 'fries-m': 1, 'fries-l': 1, 'cola-m': 1, latte: 1, americano: 1, cone: 1, oreo: 1, '*drink': 1 }, { sweetCard: true, split: true }, Object.values(C))
+  find({ bigmac: 1, 'qp': 1, mcchicken: 2, nug6: 1, 'fries-m': 1, 'fries-l': 1, 'cola-m': 1, latte: 1, americano: 1, cone: 1, oreo: 1, '*drink': 1 }, { sweetCard: true }, Object.values(C))
   const ms = performance.now() - t
   console.log('12 樣耗時 ms', Math.round(ms)); assert.ok(ms < 5000)
 })
@@ -150,11 +143,11 @@ test('選很多樣：不漏餐點、價格接近最省、不會太久', () => {
       gives.splice(i, 1)
     }
     const used = plan.steps.filter((b) => b.kind === 'coupon').map((b) => b.coupon)
-    assert.equal(new Set(used).size, used.length); if (!o.split) assert.ok(used.length < 2)
+    assert.equal(new Set(used).size, used.length); assert.ok(used.length < 2)
     assert.ok(cartTotal(plan, o, cs) <= plan.cost)
   }
   for (let k = 0; k < 12; k++) {
-    const o = { sweetCard: !!rnd(2), split: !!rnd(2), bigger: false }
+    const o = { sweetCard: !!rnd(2), bigger: false }
     const cs = Object.values(C).filter(() => rnd(2))
     const wants = pick(10)
     const best = find(wants, o, cs)
@@ -163,7 +156,7 @@ test('選很多樣：不漏餐點、價格接近最省、不會太久', () => {
     assert.ok(near.cost >= best.cost && near.cost <= best.cost * 1.03, `${near.cost} vs ${best.cost}`)
   }
   const wants = Object.fromEntries(ids.map((id) => [id, 2])) // 44 樣
-  const o = { sweetCard: true, split: true, bigger: false }
+  const o = { sweetCard: true, bigger: false }
   const t = performance.now()
   const plan = find(wants, o, Object.values(C))
   assert.ok(plan.approx && performance.now() - t < 9000)
@@ -185,14 +178,4 @@ test('每一樣單獨選都算得出來', () => {
       const now = wantsNow({ [id]: 1 }, menu, period)
       if (Object.keys(now).length) assert.ok(findBest(now, menu, base, [], { period }), `${period} ${id}`)
     }
-})
-
-test('只有一種優惠時，分開結帳不會更便宜', () => {
-  const w = { mcchicken: 2, 'fries-m': 1, 'cola-m': 1, cone: 1, americano: 1 }
-  for (const [o, cs] of [[{ onePlusOne: true }, []], [{ sweetCard: true }, []], [{ vip: true }, []], [{}, [C.setdrink]], [{}, []]]) {
-    const opts = { onePlusOne: false, ...o }
-    assert.equal(canSplit(opts, cs), false)
-    assert.equal(find(w, { ...opts, split: true }, cs).cost, find(w, opts, cs).cost)
-  }
-  assert.ok(canSplit({ onePlusOne: true, sweetCard: true }, []))
 })

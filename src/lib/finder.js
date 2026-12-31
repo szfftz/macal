@@ -89,12 +89,12 @@ export function findBest(wants, menu, opts, coupons, { period, isOpen = () => tr
         for (const a of slot(t.reds, needs, 'max')) for (const b of slot(ONE_PLUS_ONE.whites, needs, 'max')) yield { kind: 'combo', gives: [a, b], cost: t.price }
     if (st.sweetOn)
       for (const a of slot(SWEET_CARD.a, needs, 'min')) for (const b of slot(SWEET_CARD.b, needs, 'max')) yield { kind: 'sweet', gives: [a, b], cost: price(a) }
-    for (const [k, coupon] of coupons.entries()) {
+    for (const coupon of coupons) {
       // 早晚都賣的主餐，早餐時段換成早餐那份
       const twin = period === 'morning' && items.find((i) => i.twin && i.twin === coupon.buy)
       const c = twin ? { ...coupon, buy: twin.id } : coupon
-      if (!st.couponOn || c.type === 'spend' || st.used & (1 << k) || (!opts.split && st.used)) continue
-      const tag = { kind: 'coupon', coupon, bit: 1 << k }
+      if (!st.couponOn || c.type === 'spend' || st.used) continue // 一次限用一張
+      const tag = { kind: 'coupon', coupon }
       if (['setget', 'amsetget'].includes(c.type)) {
         if (c.type === (period === 'day' ? 'setget' : 'amsetget')) for (const s of allSets) for (const y of c.get.filter(ok)) {
           const b = { ...s, ...tag, gives: [...s.gives, y], free: y, ball: s.kind === 'set-ball' }
@@ -109,17 +109,16 @@ export function findBest(wants, menu, opts, coupons, { period, isOpen = () => tr
   }
 
   const better = (a, b) => !b || a.cost < b.cost || (a.cost === b.cost && a.value > b.value)
-  const isPlain = (b) => ['single', 'set', 'set-ball'].includes(b.kind)
   let approx = false
   let runs = 1
-  function run(start, { sweetOn = false, comboOn = opts.onePlusOne, couponOn = true, setOn = true, needPlain = false } = {}) {
+  function run(start, { sweetOn = false, comboOn = opts.onePlusOne, couponOn = true, setOn = true } = {}) {
     const memo = new Map()
-    // owe：還欠一樣不套優惠的餐點，給 VIP 卡那筆用
-    const go = (needs, used, owe) => {
+    // used：已經用掉一張券
+    const go = (needs, used) => {
       const keys = Object.keys(needs).filter((k) => needs[k] > 0).sort((a, b) => !!wild[a] - !!wild[b] || (a < b ? -1 : 1))
-      if (!keys.length) return owe ? null : { cost: 0, value: 0, steps: null }
+      if (!keys.length) return { cost: 0, value: 0, steps: null }
       const key = keys.map((k) => k + needs[k]).join()
-      const id = key + '|' + used + (owe ? '|vip' : '')
+      const id = key + '|' + used
       if (memo.has(id)) return memo.get(id)
       let best = null
       for (const b of bundles(needs, { sweetOn, comboOn, couponOn, setOn, used, key })) {
@@ -127,7 +126,7 @@ export function findBest(wants, menu, opts, coupons, { period, isOpen = () => tr
         const took = []
         for (const x of b.gives) { const n = hit(x, next); if (n) { next[n]--; took.push(n) } }
         if (!took.includes(keys[0])) continue
-        const rest = go(next, used | (b.bit ?? 0), owe && !isPlain(b))
+        const rest = go(next, used || b.kind === 'coupon')
         if (!rest) continue
         const cand = { cost: b.cost + rest.cost, value: b.gives.reduce((s, x) => s + price(x), 0) + rest.value, steps: { b, took, rest: rest.steps } }
         if (better(cand, best)) best = cand
@@ -135,18 +134,18 @@ export function findBest(wants, menu, opts, coupons, { period, isOpen = () => tr
       memo.set(id, best)
       return best
     }
-    if (states(start) <= exactStates) return go(start, 0, needPlain)
+    if (states(start) <= exactStates) return go(start, false)
 
     approx = true
     const list = (r) => { const out = []; for (let s = r.steps; s; s = s.rest) out.push(s); return out }
     const count = (ids) => ids.reduce((n, id) => ({ ...n, [id]: (n[id] ?? 0) + 1 }), {})
-    const usedBy = (steps) => steps.reduce((u, s) => u | (s.b.bit ?? 0), 0)
+    const usedBy = (steps) => steps.some((s) => s.b.kind === 'coupon')
     // 先每幾樣一組算出可行的買法
     const units = Object.entries(start).flatMap(([id, n]) => Array(n).fill(id))
     const groups = Math.ceil(units.length / 8)
     let steps = []
     for (let g = 0; g < groups; g++) {
-      const r = go(count(units.filter((_, i) => i % groups === g)), usedBy(steps), needPlain && !g)
+      const r = go(count(units.filter((_, i) => i % groups === g)), usedBy(steps))
       if (!r) return null
       steps.push(...list(r))
     }
@@ -165,7 +164,7 @@ export function findBest(wants, menu, opts, coupons, { period, isOpen = () => tr
         kept.splice(i, 1)
         pick.push(s); ids.push(...s.took)
       }
-      const r = go(count(ids), usedBy(kept), needPlain && !kept.some((s) => isPlain(s.b)))
+      const r = go(count(ids), usedBy(kept))
       const old = { cost: pick.reduce((s, x) => s + x.b.cost, 0), value: pick.reduce((s, x) => s + x.b.gives.reduce((t, y) => t + price(y), 0), 0) }
       if (r && better(r, old)) { if (r.cost < old.cost) idle = 0; steps = [...kept, ...list(r)] }
     }
@@ -191,14 +190,12 @@ export function findBest(wants, menu, opts, coupons, { period, isOpen = () => tr
   // VIP 卡 +10 元需要另有消費
   if (opts.vip && total > 1)
     for (const y of ['cone', 'hash', 'fries-s'].filter(ok)) { const w = minus(y); if (w) starts.push([w, [{ kind: 'vip', gives: [y], cost: price('add-vip') }]]) }
-  runs = starts.length * (opts.sweetCard ? 2 : 1) + 4 * coupons.filter((c) => c.type === 'spend').length
+  runs = starts.length + !!opts.sweetCard + 4 * coupons.filter((c) => c.type === 'spend').length
   for (const [w, extra] of starts) {
-    // 同一筆結帳時，甜心卡、1+1、APP 券、VIP 卡不能全部疊用，分情境各算一次
-    const alone = !opts.split && extra.length
-    const needPlain = !!extra.length
-    consider(run(w, alone ? { comboOn: false, couponOn: false } : { needPlain }), extra)
-    if (opts.sweetCard && !alone)
-      consider(run(w, opts.split ? { sweetOn: true, needPlain } : { sweetOn: true, comboOn: false, couponOn: false }), extra)
+    // 甜心卡、1+1、APP 券、VIP 卡不能全部疊用，分情境各算一次
+    const vip = !!extra.length
+    consider(run(w, vip ? { comboOn: false, couponOn: false } : {}), extra)
+    if (opts.sweetCard && !vip) consider(run(w, { sweetOn: true, comboOn: false, couponOn: false }), extra)
   }
   // 滿額券：扣掉贈品後要達標。最省的買法不到門檻時，改試不湊 1+1、不配套餐
   for (const c of coupons.filter((x) => x.type === 'spend'))
@@ -223,9 +220,6 @@ export function findBest(wants, menu, opts, coupons, { period, isOpen = () => tr
   }
   return { ...best, singles, surplus, approx }
 }
-
-/** 有兩種以上的優惠，分開結帳才可能更便宜 */
-export const canSplit = (opts, coupons) => !!opts.sweetCard + !!opts.onePlusOne + !!opts.vip + coupons.length > 1
 
 /** 想吃的清單裡，這個時段買得到的（早晚都賣的換成目前時段那份） */
 export function wantsNow(wants, menu, period) {

@@ -3,8 +3,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch, watchEffect } from 'vu
 import { CATEGORIES, DATA_DATE, ITEMS, SET_DRINKS, SWEET_CARD, hasOptions } from './data/menu.js'
 import { PRESETS, couponActive, couponExpired } from './data/coupons.js'
 import { planToLines } from './lib/finder.js'
-import { comparePay } from './lib/bills.js'
-import { couponHints, couponUsable, usableOpts, isAvailable, isListed, suggestSet, sweetCardValid, tiersFor, warnings } from './lib/pricing.js'
+import { couponHints, couponUsable, quote, usableOpts, isAvailable, isListed, suggestSet, sweetCardValid, tiersFor, warnings } from './lib/pricing.js'
 import ItemDialog from './components/ItemDialog.vue'
 import FinderView from './components/FinderView.vue'
 import FoodArt from './components/FoodArt.vue'
@@ -21,7 +20,7 @@ const available = ITEMS.filter((i) => isAvailable(i, today))
 const known = new Set(available.map((i) => i.id))
 
 const lines = ref((saved.lines ?? []).filter((l) => known.has(l.itemId) && (!l.drink || known.has(l.drink))))
-const opts = ref({ sweetCard: false, app: (saved.coupons ?? []).some((c) => c.on), onePlusOne: true, vip: false, bigger: true, split: false, ...saved.opts })
+const opts = ref({ sweetCard: false, app: (saved.coupons ?? []).some((c) => c.on), onePlusOne: true, vip: false, bigger: true, ...saved.opts })
 if (lines.value.some((l) => l.itemId === 'add-vip')) opts.value.vip = true // 以前點過的照樣保留
 const view = ref(saved.view === 'finder' ? 'finder' : 'menu')
 const sheet = ref(false)
@@ -53,13 +52,9 @@ const activeOpts = computed(() => usableOpts(opts.value, today, period.value))
 // 這個時段用不到的券不能選，也不列入計算；勾選會留著，換時段就恢復
 const usable = computed(() => coupons.value.filter((c) => couponUsable(c, menu, period.value)).map((c) => c.id))
 const activeCoupons = computed(() => (opts.value.app ? coupons.value.filter((c) => couponActive(c, today) && usable.value.includes(c.id)) : []))
-// 使用者按了「套用」，而且分開真的比較便宜，才分開結帳
-const pay = computed(() => comparePay(lines.value, menu, activeOpts.value, activeCoupons.value))
-const split = computed(() => opts.value.split && !!pay.value.offer)
-const result = computed(() => (split.value ? pay.value.many : pay.value.one))
-const payOpts = computed(() => ({ ...activeOpts.value, split: split.value }))
-const hints = computed(() => couponHints(lines.value, menu, payOpts.value, activeCoupons.value))
-const suggestion = computed(() => suggestSet(lines.value, menu, payOpts.value, SET_DRINKS, activeCoupons.value))
+const result = computed(() => quote(lines.value, menu, activeOpts.value, activeCoupons.value))
+const hints = computed(() => couponHints(lines.value, menu, activeOpts.value, activeCoupons.value))
+const suggestion = computed(() => suggestSet(lines.value, menu, activeOpts.value, SET_DRINKS, activeCoupons.value))
 const notices = computed(() => warnings(lines.value, menu))
 const count = computed(() => lines.value.reduce((s, l) => s + l.qty, 0))
 
@@ -123,11 +118,9 @@ const undo = ref(null)
 let undoTimer = 0
 function clearAll(target) {
   const before = target.value
-  const wasSplit = opts.value.split
-  opts.value.split = false
   target.value = Array.isArray(before) ? [] : {}
   sheet.value = false
-  undo.value = () => { target.value = before; opts.value.split = wasSplit; undo.value = null }
+  undo.value = () => { target.value = before; undo.value = null }
   clearTimeout(undoTimer)
   undoTimer = setTimeout(() => { undo.value = null }, 6000)
 }
@@ -267,7 +260,7 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
     </main>
     <aside id="receipt" :class="{ open: sheet }">
       <button type="button" class="sheet-close" @click="sheet = false">收起明細</button>
-      <Receipt v-model:opts="opts" :lines="lines" :menu="menu" :result="result" :split="split" :offer="pay.offer" :suggestion="suggestion" :notices="notices" :hints="hints" :coupons="activeCoupons" @add="(id) => addOne(menu[id])" @qty="changeQty" @edit="edit" @clear="clearLines" @apply="applySuggestion" />
+      <Receipt v-model:opts="opts" :lines="lines" :menu="menu" :result="result" :suggestion="suggestion" :notices="notices" :hints="hints" :coupons="activeCoupons" @add="(id) => addOne(menu[id])" @qty="changeQty" @edit="edit" @clear="clearLines" @apply="applySuggestion" />
     </aside>
   </div>
 

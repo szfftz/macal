@@ -103,8 +103,7 @@ export function quote(lines, menu, opts = {}, coupons = []) {
   for (const l of lines) if (!l.tier && !l.patty) counts[l.itemId] = (counts[l.itemId] || 0) + l.qty
   const setsIn = (tiers) => lines.filter((l) => tiers.some((t) => t.id === l.tier)).reduce((s, l) => s + l.qty, 0)
   const sets = { setget: setsIn(DAY_TIERS), amsetget: setsIn(MORNING_TIERS) }
-  const patty = lines.some((l) => l.patty && !l.tier)
-  const deals = bestWithCoupons(counts, menu, opts, coupons, { subtotal, sets, patty })
+  const deals = bestWithCoupons(counts, menu, opts, coupons, { subtotal, sets })
   return { subtotal, ...deals, total: subtotal - deals.saved }
 }
 
@@ -127,8 +126,10 @@ export function couponHints(lines, menu, opts, coupons) {
       return q.total <= now.total && usedIn(q, c)
     })
     if (items.length) return { id: c.id, state: 'add', items }
-    const alone = { ...opts, sweetCard: false, onePlusOne: false, split: true }
-    if ([lines, ...gifts.map(plus)].some((l) => usedIn(quote(l, menu, alone, [c]), c)))
+    // 不用其他優惠就折得到，代表是被別的優惠擋住
+    const alone = { ...opts, sweetCard: false, onePlusOne: false }
+    const noVip = (list) => list.filter((l) => l.itemId !== 'add-vip')
+    if ([lines, ...gifts.map(plus)].some((l) => usedIn(quote(noVip(l), menu, alone, [c]), c)))
       return { id: c.id, state: 'limit' }
     const need = { setget: '超值全餐', amsetget: '早餐套餐', spend: `滿 $${c.min}` }[c.type] ?? menu[c.buy].name
     return { id: c.id, state: 'need', need }
