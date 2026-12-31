@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch, watchEffect } from 'vu
 import { CATEGORIES, DATA_DATE, ITEMS, SET_DRINKS, SWEET_CARD, hasOptions } from './data/menu.js'
 import { PRESETS, couponActive, couponExpired } from './data/coupons.js'
 import { planToLines } from './lib/finder.js'
-import { couponHints, couponUsable, quote, usableOpts, isAvailable, isListed, suggestSet, sweetCardValid, tiersFor, warnings } from './lib/pricing.js'
+import { couponHints, couponUsable, quote, usableOpts, isAvailable, isListed, suggestSet, sweetCardValid, tierOf, tiersFor, warnings } from './lib/pricing.js'
 import ItemDialog from './components/ItemDialog.vue'
 import FinderView from './components/FinderView.vue'
 import FoodArt from './components/FoodArt.vue'
@@ -90,12 +90,19 @@ function pick(item) {
   else addOne(item)
 }
 const addOne = (item) => add({ itemId: item.id, qty: 1, tier: null, drink: null, largeFries: false, choices: null })
-// 「+」：點過的照上次的配法再加一份，沒點過的加單點
+// 「+」：能配套餐或要選內容的，每次都問，同一主餐才能有的單點、有的套餐；其他直接加一份
 function plus(item) {
-  const last = lines.value.findLast((l) => l.itemId === item.id)
-  if (last) changeQty(last, 1)
-  else if (item.choose) active.value = item
+  if (item.set || item.choose) active.value = item
   else addOne(item)
+}
+// 同一主餐單點、套餐各幾份，寫在卡片上
+function mix(item) {
+  const n = new Map()
+  for (const l of lines.value) if (l.itemId === item.id) {
+    const name = tierOf(l.tier)?.name ?? '單點'
+    n.set(name, (n.get(name) ?? 0) + l.qty)
+  }
+  return [...n].map(([name, k]) => `${name} ${k}`).join('、')
 }
 const setFrom = (item) => item.price + Math.min(...tiersFor(item).map((t) => t.surcharge))
 function changeQty(line, d) {
@@ -237,6 +244,7 @@ onBeforeUnmount(() => { removeEventListener('keydown', onKey); removeEventListen
             <FoodArt :id="i.id" />
             <span class="name">
               <button type="button" class="hit" @click="pick(i)">{{ i.name }}</button>
+              <small v-if="i.set && ordered[i.id]" class="mix">{{ mix(i) }}</small>
               <small v-if="i.contents">{{ i.contents }}</small>
               <small v-if="i.note">{{ i.note }}</small>
               <small v-if="i.until">至 {{ i.until.slice(5).replace('-', '/') }}</small>
